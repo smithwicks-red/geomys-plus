@@ -21,12 +21,6 @@ FORGEJO_URL="${FORGEJO_URL:-https://$(git -C "$SCRIPT_DIR" remote get-url origin
     -e 's#^[a-z+]+://([^@/]+@)?([^/:]+).*#\2#' -e 's#^[^@/]+@([^:/]+):.*#\1#')}"
 FORGEJO_REPO="${FORGEJO_REPO:-smithwicks-red/geomys-plus}"
 GITHUB_REPO="${GITHUB_REPO:-smithwicks-red/geomys-plus}"
-# talkip source for the 512Ke edition, pinned to a tag (override for testing,
-# e.g. TALKIP_REF=a2b8c84). Cloned fresh, never the sibling ../talkip.
-TALKIP_REPO="${TALKIP_REPO:-https://github.com/ecliptik/talkip.git}"
-TALKIP_REF="${TALKIP_REF:-v0.1.0}"
-TALKIP_SHA=""
-
 # Extract changelog section for a given version (without the v prefix)
 extract_changelog() {
     local ver="$1"
@@ -39,11 +33,7 @@ collect_artifacts() {
     local ver="$1"
     local build_dir="$SCRIPT_DIR/build"
     RELEASE_FILES=()
-    for artifact in \
-        "GeomysPlus-${ver}.dsk" "GeomysPlus-${ver}.hqx" "GeomysPlus-${ver}.sit" \
-        "GeomysPlus-Lite-${ver}.dsk" "GeomysPlus-Lite-${ver}.hqx" "GeomysPlus-Lite-${ver}.sit" \
-        "GeomysPlus-Minimal-${ver}.dsk" "GeomysPlus-Minimal-${ver}.hqx" "GeomysPlus-Minimal-${ver}.sit" \
-        "GeomysPlus-512Ke-${ver}.dsk" "GeomysPlus-512Ke-${ver}.hqx" "GeomysPlus-512Ke-${ver}.sit"; do
+    for artifact in "GeomysPlus-${ver}.hqx"; do
         [ -f "$build_dir/$artifact" ] && RELEASE_FILES+=("$build_dir/$artifact")
     done
 }
@@ -142,46 +132,10 @@ release_github() {
     echo "  GitHub release complete: https://github.com/$GITHUB_REPO/releases/tag/$tag"
 }
 
-# Clone talkip at TALKIP_REF into a fresh temp dir; sets TALKIP_SRC and TALKIP_SHA
-fetch_talkip() {
-    TALKIP_SRC=$(mktemp -d)
-    echo "  Cloning talkip $TALKIP_REF from $TALKIP_REPO..."
-    git clone --quiet "$TALKIP_REPO" "$TALKIP_SRC"
-    if ! git -C "$TALKIP_SRC" -c advice.detachedHead=false checkout --quiet "$TALKIP_REF"; then
-        echo "Error: talkip ref $TALKIP_REF not found in $TALKIP_REPO"
-        rm -rf "$TALKIP_SRC"
-        return 1
-    fi
-    TALKIP_SHA=$(git -C "$TALKIP_SRC" rev-parse --short HEAD)
-    echo "  talkip $TALKIP_REF is $TALKIP_SHA"
-}
-
-# Build all presets plus the 512Ke edition (build.sh produces correctly-named artifacts)
+# Build the application (there is one edition)
 build_all_presets() {
-    local ver="$1"
-
-    echo "Building all presets for $ver..."
-
-    # Full preset → GeomysPlus-{ver}.*
-    echo "  Building full preset..."
-    "$SCRIPT_DIR/scripts/build.sh" --clean --preset full
-
-    # Lite preset → GeomysPlus-Lite-{ver}.*
-    echo "  Building lite preset..."
-    "$SCRIPT_DIR/scripts/build.sh" --clean --preset lite
-
-    # Minimal preset → GeomysPlus-Minimal-{ver}.*
-    echo "  Building minimal preset..."
-    "$SCRIPT_DIR/scripts/build.sh" --clean --preset minimal
-
-    # 512Ke edition: minimal linked against pinned talkip → GeomysPlus-512Ke-{ver}.*
-    echo "  Building 512Ke edition (minimal on talkip)..."
-    fetch_talkip
-    "$SCRIPT_DIR/scripts/build.sh" --clean --preset 512ke --talkip-dir "$TALKIP_SRC"
-    rm -rf "$TALKIP_SRC"
-
-    echo "  All presets built:"
-    ls -la "$SCRIPT_DIR/build"/GeomysPlus*-${ver}.* 2>/dev/null
+    "$SCRIPT_DIR/scripts/build.sh" --clean
+    ls -la "$SCRIPT_DIR/build/GeomysPlus-$1".* 2>/dev/null
 }
 
 # Update README.md download links to point to this version
@@ -197,7 +151,7 @@ update_readme_downloads() {
 
     if grep -q "releases/download/v" "$readme"; then
         # Rewrite version in existing GitHub download URLs.
-        # Matches: /releases/download/vX.Y.Z/Geomys...-X.Y.Z.ext (incl. Geomys-512Ke)
+        # Matches: /releases/download/vX.Y.Z/Geomys...-X.Y.Z.ext
         sed -i -E "s|releases/download/v[0-9]+\.[0-9]+\.[0-9]+/([A-Za-z0-9-]*)-[0-9]+\.[0-9]+\.[0-9]+\.|releases/download/${tag}/\1-${ver}.|g" "$readme"
         # For each row carrying an .hqx link but no .sit link, append a .sit
         # link pointing at the same versioned URL with a swapped extension.
@@ -230,8 +184,8 @@ do_release() {
         return 1
     fi
 
-    # Build all presets if artifacts don't exist yet
-    if [ ! -f "$SCRIPT_DIR/build/GeomysPlus-${ver}.dsk" ]; then
+    # Build if the artifact doesn't exist yet
+    if [ ! -f "$SCRIPT_DIR/build/GeomysPlus-${ver}.hqx" ]; then
         build_all_presets "$ver"
     fi
 
@@ -240,34 +194,22 @@ do_release() {
 
     if [ ${#RELEASE_FILES[@]} -eq 0 ]; then
         echo "Warning: No artifacts found for $ver"
-        echo "  Expected: GeomysPlus-${ver}.dsk/.hqx/.sit, GeomysPlus-Lite-${ver}.dsk/.hqx/.sit, GeomysPlus-Minimal-${ver}.dsk/.hqx/.sit, GeomysPlus-512Ke-${ver}.dsk/.hqx/.sit"
+        echo "  Expected: GeomysPlus-${ver}.hqx"
     else
         echo "  Artifacts: ${#RELEASE_FILES[@]} files"
         for f in "${RELEASE_FILES[@]}"; do echo "    $(basename "$f")"; done
     fi
 
-    # Append preset descriptions to release body
+    # Append the download notes to the release body
     body="${body}
 
 ---
 
-### Downloads
+### Download
 
-| Edition | Description | Memory |
-|---------|-------------|--------|
-| **Geomys+** | Everything: Gopher, Gemini, Finger, Spartan, Nex, 3 windows, 256-color themes | ~3584KB |
-| **Geomys+ Lite** | Gopher, Finger, Spartan, Nex, 2 windows, favorites, monochrome | ~1280KB |
-| **Geomys+ Minimal** | Gopher only, only essentials — 1 window, smallest footprint | ~512KB |
-| **Geomys+ 512Ke** | Minimal over LocalTalk with [talkip](https://github.com/ecliptik/talkip) ${TALKIP_REF}${TALKIP_SHA:+ (${TALKIP_SHA})} — no MacTCP or INIT needed | 512K Mac |
+**GeomysPlus-${ver}.hqx**: one application for 68k Macs and Power Macs, BinHex encoded. Expand it with StuffIt Expander on the Mac. It asks for 3584 KB of memory (2176 KB minimum).
 
-Each edition ships in three formats — pick whichever suits your transfer path:
-- **.dsk** — 800K floppy disk image; mount in an emulator or write to a real floppy
-- **.hqx** — BinHex archive; safe for email, BBS, and text-only channels
-- **.sit** — StuffIt 1.5.1 archive; expand with StuffIt Expander on the Mac
-
-On a 512Ke, talkip's TalkIP Driver INIT with Geomys Minimal is an alternative to the 512Ke edition.
-
-See [BUILD.md](https://github.com/$GITHUB_REPO/blob/main/docs/BUILD.md) for custom build options."
+For a Mac with less memory, or for Gopher alone, see the original [Geomys](https://github.com/ecliptik/geomys)."
 
     local name="Geomys+ $tag"
     release_forgejo "$tag" "$name" "$body"

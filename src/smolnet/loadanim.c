@@ -18,6 +18,9 @@ static const unsigned char kFrames[5] = { 16, 62, 14, 24, 24 };
 /* Rows each one uses. */
 static const unsigned char kRows[5] = { 6, 10, 6, 5, 6 };
 
+/* One pass: the hole dug, or everything gone past (2 to 4 seconds). */
+static const unsigned char kPass[5] = { 16, 33, 14, 18, 24 };
+
 /* ---- helpers ------------------------------------------------------ */
 
 static void
@@ -195,7 +198,7 @@ static const char *const kHand[6] = {
 static void
 draw_finger(Canvas c, short f)
 {
-	short x = (short)((27 + f * 5) % 70) - 22;
+	short x = (short)(5 + f * 5) - 22;      /* in from the left */
 	short jit = f & 1;
 
 	text(c, x - 11 + jit, 1, "--- - ---");
@@ -255,8 +258,7 @@ draw_nex(Canvas c, short f)
 		{ 2, 0, 0 }, { 11, 1, 2 }, { 18, 0, 1 }, { 25, 1, 3 },
 		{ 31, 0, 2 }, { 6, 2, 1 }, { 38, 2, 0 }
 	};
-	/* starts in view, leaves to the right, comes back from the left */
-	short x = (short)((36 + f * 3) % 72) - 36;
+	short x = (short)(3 + f * 3) - 36;      /* in from the left */
 	short puff = f % 3;
 
 	stars(c, kStars, 7, f);
@@ -281,6 +283,14 @@ loadanim_frames(short kind)
 	if (kind < 0 || kind > LOADANIM_NEX)
 		kind = LOADANIM_GOPHER;
 	return kFrames[kind];
+}
+
+short
+loadanim_pass(short kind)
+{
+	if (kind < 0 || kind > LOADANIM_NEX)
+		kind = LOADANIM_GOPHER;
+	return kPass[kind];
 }
 
 short
@@ -349,9 +359,12 @@ typedef struct {
 	WindowPtr     win;       /* 0L = free */
 	short         kind;
 	short         frame;
+	short         shown;     /* frames so far, up to one pass */
+	unsigned long start;     /* TickCount of the first frame */
 	unsigned long last;      /* TickCount of the current frame */
 	Rect          box;       /* where it was drawn last */
 	Boolean       drawn;
+	Boolean       hold;      /* a finished page waits behind it */
 } Slot;
 
 static Slot      g_slot[SLOTS];
@@ -561,8 +574,21 @@ loadanim_start(WindowPtr win, short kind)
 	}
 	s->kind = kind;
 	s->frame = 0;
-	s->last = TickCount();
+	s->shown = 1;
+	s->hold = false;
+	s->start = s->last = TickCount();
 	draw_slot(s);
+}
+
+/* Has it been round once? On a Mac too slow for the frame rate, twice
+ * the time it should take is enough. */
+static Boolean
+pass_done(const Slot *s)
+{
+	short pass = loadanim_pass(s->kind);
+
+	return s->shown > pass ||
+	    TickCount() - s->start >= (unsigned long)pass * FRAME_TICKS * 2;
 }
 
 void
@@ -576,7 +602,17 @@ loadanim_tick(WindowPtr win)
 	now = TickCount();
 	if (now - s->last < FRAME_TICKS)
 		return;
-	s->last = now;
+	/* keep the beat, unless it is lost anyway */
+	if (now - s->last < 2 * FRAME_TICKS)
+		s->last += FRAME_TICKS;
+	else
+		s->last = now;
+	if (s->shown <= loadanim_pass(s->kind))
+		s->shown++;
+	if (s->hold && pass_done(s)) {
+		loadanim_stop(win);
+		return;
+	}
 	s->frame = (s->frame + 1) % loadanim_frames(s->kind);
 	draw_slot(s);
 }
@@ -588,8 +624,43 @@ loadanim_stop(WindowPtr win)
 
 	if (!win || !(s = find_slot(win)))
 		return;
+	if (s->hold) {
+		/* the page behind has not been drawn at all */
+		GrafPtr save;
+		Rect r;
+
+		GetPort(&save);
+		SetPort(win);
+		browser_get_content_rect(win, &r);
+		InvalRect(&r);
+		SetPort(save);
+		s->hold = false;
+		s->drawn = false;
+	}
 	forget_box(s);
 	s->win = 0L;
+}
+
+void
+loadanim_release(WindowPtr win)
+{
+	Slot *s;
+
+	if (!win || !(s = find_slot(win)))
+		return;
+	/* nothing to wait for if the window is too small for it */
+	if (!s->drawn || pass_done(s))
+		loadanim_stop(win);
+	else
+		s->hold = true;
+}
+
+Boolean
+loadanim_holding(WindowPtr win)
+{
+	Slot *s;
+
+	return win && (s = find_slot(win)) != 0L && s->hold;
 }
 
 Boolean

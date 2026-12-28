@@ -21,10 +21,14 @@ Open Transport provides.
   found in it asks, too.
 - **Loading animations** are `src/smolnet/loadanim.h`.
 - Feature flags: `GEOMYS_SMOLNET` (finger, spartan, nex, gemtext,
-  animations) and `GEOMYS_GEMINI` (TLS; needs SMOLNET). Full: both on.
-  Lite: SMOLNET only. Minimal and 512ke: both off, and
-  nothing of this is compiled in (they are a few hundred bytes larger
-  than upstream, from the new name and fixes to shared code).
+  animations) and `GEOMYS_GEMINI` (TLS; needs SMOLNET). Both are
+  always on in what we ship.
+- **One application.** No smaller editions: Gemini is what Geomys+ adds,
+  so a build without it has no reason to exist. Smaller Macs are served
+  by the original Geomys.
+- **The loading picture plays once** before a page shows
+  (`loadanim_release`): the page loads at full speed behind it, and a
+  click or key skips to it. Errors and questions don't wait.
 
 | Protocol | Port | Request | Reply |
 |---|---|---|---|

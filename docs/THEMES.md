@@ -208,10 +208,10 @@ The menu item numbers account for the separator between mono and color themes (i
 
 ### Step 4: Build and Test
 
-Build with the `full` preset to include color support:
+The normal build includes color support:
 
 ```bash
-./scripts/build.sh --preset full
+./scripts/build.sh
 ```
 
 The theme will appear in Options > Theme. On monochrome systems, color themes are automatically grayed out in the menu.
@@ -268,18 +268,12 @@ Themes are controlled by two feature flags:
 | `GEOMYS_THEMES` | ON | Compiles the theme engine (`theme.c`). When OFF, all theme API calls become no-ops. |
 | `GEOMYS_COLOR` | OFF | Compiles Color QuickDraw support (`color.c`) and all color themes. When OFF, only Light and Dark are available. |
 
-Build presets:
-
-| Preset | `GEOMYS_THEMES` | `GEOMYS_COLOR` | Available Themes |
-|--------|-----------------|----------------|------------------|
-| `full` | ON | ON | All 14 (mono + color) |
-| `lite` | ON | OFF | Light, Dark only |
-| `minimal` | ON | OFF | Light, Dark only |
+Geomys+ is built with both on.
 
 Override with CLI flags:
 
 ```bash
-./scripts/build.sh --preset lite --color     # lite features + color themes
+./scripts/build.sh --no-color                # Light and Dark only
 ./scripts/build.sh --no-themes               # disable theme engine entirely
 ```
 

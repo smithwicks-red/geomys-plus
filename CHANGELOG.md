@@ -11,16 +11,17 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 - Gemini, with TLS 1.3 and 1.2 built in. Pages show headings in bold, lists, quotes and preformatted text, wrapped to the window. Redirects are followed (up to 5; you are asked before one leaves Gemini), and pages can ask for text, hidden when it is sensitive. Certificates are remembered on first use, and a changed one is reported before anything is sent. If the list of known sites is damaged or can't be read, Geomys+ asks instead of trusting. Client certificates are not supported yet.
 - Finger (`finger://host/user`, `finger://user@host` or just `user@host`), Spartan with prompt links, and Nex.
 - Links to any of these open in Geomys+ from every page, including `URL:` items in Gopher menus. The address bar, favorites, home page, history and page cache accept them all.
-- Small ASCII animations while a page loads, one per protocol.
+- Small ASCII animations while a page loads, one per protocol. Each plays through once before the page shows, 2 to 4 seconds; a click or a key skips it.
 - A few places to start in the Directory menu.
 - A new icon: the original's compact Mac in six colors, with a plus on its screen.
 - A brushed-metal About panel in color, with links and a Credits window. Black and white Macs get a plain one with the same credits.
-- Build options `GEOMYS_SMOLNET` and `GEOMYS_GEMINI` (`--smolnet`, `--gemini`). The Full edition has both, Lite has everything but Gemini, and Minimal and 512Ke stay Gopher only.
+- Build options `GEOMYS_SMOLNET` and `GEOMYS_GEMINI` (`--smolnet`, `--gemini`).
 
 ### Changed
 
+- One application instead of four editions. Geomys+ is for Macs that can run Gemini; for smaller ones there is the original Geomys.
 - The application is called Geomys+, with its own creator code (`GEO+`) and preferences file, so it can be installed next to Geomys. Favorites and settings are not carried over.
-- With the new protocols built in, selectors can be 255 characters long (was 127), and the Full edition asks for 3584 KB of memory (was 2560 KB).
+- With the new protocols built in, selectors can be 255 characters long (was 127), and the application asks for 3584 KB of memory (was 2560 KB).
 - Open Location selects the whole address, so any protocol can be typed over it.
 - An address that can't be understood now says so instead of doing nothing.
 

@@ -1,8 +1,8 @@
 # Geomys+
 
-Geomys+ is a browser for the small internet on classic Macintosh computers: [Gopher](https://en.wikipedia.org/wiki/Gopher_(protocol)), [Gemini](https://geminiprotocol.net/), Finger, [Spartan](https://github.com/michael-lazar/spartan) and [Nex](https://nex.nightfall.city/). It is one 68k application for System 6 through Mac OS 9, on anything from a Macintosh Plus to a Power Macintosh.
+Geomys+ is a browser for the small internet on classic Macintosh computers: [Gopher](https://en.wikipedia.org/wiki/Gopher_(protocol)), [Gemini](https://geminiprotocol.net/), Finger, [Spartan](https://github.com/michael-lazar/spartan) and [Nex](https://nex.nightfall.city/). Its reason to exist is Gemini on old Macs, encryption included. It is one application for 68k Macs and Power Macs.
 
-It is a fork of [Geomys](https://github.com/ecliptik/geomys) by Micheal Waltz (ecliptik), who wrote the Gopher browser underneath: the windows, themes, favorites, Gopher+, downloads and everything else that makes it pleasant. Please see his project for the original.
+It is a fork of [Geomys](https://github.com/ecliptik/geomys) by Micheal Waltz (ecliptik), who wrote the Gopher browser underneath: the windows, themes, favorites, Gopher+, downloads and everything else that makes it pleasant. If you want Gopher alone, or your Mac is too small for Gemini, his original is the one to get: it comes in editions down to a 512K Mac.
 
 This fork is built by AI: its code and documents are written with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), directed and tested by smithwicks-red. The original was built the same way.
 
@@ -22,7 +22,7 @@ This fork is built by AI: its code and documents are written with [Claude Code](
 | Spartan | `spartan://mozz.us/` | Prompt links ask for text |
 | Nex | `nex://nightfall.city/` | |
 
-Links between them just work, also from a Gopher menu's `URL:` items. Web links go to your web browser. While a page loads, a small ASCII picture keeps you company: a gopher digging, a Gemini capsule drifting in orbit, a pointing hand, a sword, a night train.
+Links between them just work, also from a Gopher menu's `URL:` items. Web links go to your web browser. While a page loads, a small ASCII picture keeps you company: a gopher digging, a Gemini capsule drifting in orbit, a pointing hand, a sword, a night train. It plays through once even if the page is quick; click or press a key to skip it.
 
 **Gemini and trust.** Gemini sites mostly sign their own certificates. As the protocol suggests, Geomys+ remembers the first certificate a site shows and asks you if it ever changes, before sending anything. It does not check certificate authorities or dates, and it does not support client certificates yet. The random numbers behind the encryption come from mouse movement, timing and a saved seed, which is modest by modern standards: good enough to keep a reading habit private from someone watching the network, not for secrets that matter. The first contact with a site takes a while on a slow Mac.
 
@@ -57,23 +57,17 @@ The screenshots were taken in the [Executor 2000](https://github.com/autc04/exec
 
 ## Download
 
-Disk images and archives are on the [Releases](https://github.com/smithwicks-red/geomys-plus/releases) page once a version is published. Until then, [build it](#building).
+The application will be on the [Releases](https://github.com/smithwicks-red/geomys-plus/releases) page as a BinHex (`.hqx`) file once a version is published. Until then, [build it](#building).
 
-| Edition | Protocols | Description | Memory |
-|---------|-----------|-------------|--------|
-| **Geomys+** | All five | 3 windows, 256-color themes, Gopher+, downloads | ~3584KB |
-| **Geomys+ Lite** | All but Gemini | 2 windows, favorites, monochrome | ~1280KB |
-| **Geomys+ Minimal** | Gopher | 1 window, smallest footprint | ~512KB |
-| **Geomys+ 512Ke** | Gopher | Minimal over LocalTalk with [talkip](https://github.com/ecliptik/talkip), no MacTCP | 512K Mac |
+There is one Geomys+, with everything in it: all five protocols, 3 windows, 256-color themes, Gopher+ and downloads. There are no smaller editions, because a Mac that can't run Gemini is better served by the original [Geomys](https://github.com/ecliptik/geomys).
 
 Geomys+ keeps its own preferences and has its own creator code, so it can live next to Geomys.
 
 ## Requirements
 
-- Macintosh Plus or later (68000 CPU, 1 MB RAM minimum with the minimal build; 2 MB recommended)
-- System 6.0.8 or System 7 with MacTCP
-- Macintosh 512Ke: the Geomys 512Ke edition on System 6.0.8, over LocalTalk to a MacIP gateway (see below)
-- Gemini needs the full edition and at least 2.2 MB of free memory (3.5 MB is better); a 68030 or a Power Macintosh is recommended
+- A 68k Mac or a Power Macintosh with 4 MB of RAM; 8 MB is better. Geomys+ asks for 3584 KB and needs at least 2176 KB
+- A 68030 or faster, or any Power Macintosh, is recommended. It is built for the 68000, but by our estimate a Macintosh Plus needs most of a minute to open the first page of a Gemini site
+- System 6.0.8 or later with MacTCP, up to Mac OS 9
 - On a Power Macintosh it runs in the built-in 68k emulation and uses Open Transport's MacTCP support
 - 256-color themes require Mac II or later with Color QuickDraw
 
@@ -172,57 +166,17 @@ Then build Geomys+:
 ./scripts/build.sh
 ```
 
-### Macintosh 512Ke without MacTCP: Geomys+ 512Ke on talkip
-
-MacTCP doesn't fit in a 512K Mac alongside System 6 and AppleShare. [talkip](https://github.com/ecliptik/talkip) is
-a small TCP/IP stack for LocalTalk Macs (MacIP to a gateway such as netatalk's `macipgw`) with the same `_TCP*`/`_UDP*`
-API as Geomys's `tcp.c`. The **Geomys+ 512Ke** edition is the Minimal build linked against
-talkip: it runs over LocalTalk with no MacTCP or INIT.
-
-To build it yourself, clone talkip next to this repository (or pass `--talkip-dir <path>`), then:
+That builds the one application, all features on. For experiments, single features can be toggled with `--feature` / `--no-feature` flags:
 
 ```bash
-./scripts/build.sh --preset 512ke
-```
-
-Alternatively, install talkip's TalkIP Driver INIT ([talkip releases](https://github.com/ecliptik/talkip/releases)) and run Geomys+ Minimal, the MacTCP edition sized for a 512K Mac.
-
-### Build Presets
-
-Geomys+ supports fully customizable builds. Four presets cover common configurations:
-
-| Preset | Windows | Features | Memory |
-|--------|---------|----------|--------|
-| `full` | 3 | all features | ~3584KB |
-| `lite` | 2 | core browsing, no Gemini | ~1280KB |
-| `minimal` | 1 | only essentials, Gopher only | ~512KB |
-| `512ke` | 1 | minimal on talkip (LocalTalk, no MacTCP) | 512K Mac |
-
-The default build uses the **full** preset. Select a preset with `--preset`:
-
-```bash
-./scripts/build.sh --preset minimal    # stripped, for 1MB Macs
-./scripts/build.sh --preset full       # everything, 3 windows
-```
-
-Individual features can be toggled with `--feature` / `--no-feature` flags. Presets are applied first, then individual flags override:
-
-```bash
-./scripts/build.sh --preset lite --gopher-plus --styles
-./scripts/build.sh --max-windows 2 --color --no-cache
+./scripts/build.sh --max-windows 2 --no-cache
 ```
 
 See [docs/BUILD.md](docs/BUILD.md) for the complete list of build flags, feature details, memory costs, and examples.
 
 ### Memory and Multi-Window
 
-On System 7 with MultiFinder, Geomys requests a memory partition via the SIZE resource. Default allocations:
-
-| Preset | Preferred | Minimum |
-|--------|-----------|---------|
-| Full | 3584KB | 2176KB |
-| Lite | 1280KB | 896KB |
-| Minimal | 512KB | 256KB |
+On System 7 with MultiFinder, Geomys requests a memory partition via the SIZE resource. It asks for 3584 KB and runs with 2176 KB or more.
 
 Large Gopher directories (1000+ items) use significant memory (~430KB per directory). With multiple windows open, the second and third windows may show fewer items if heap space runs low. This is normal on a 4MB Mac.
 

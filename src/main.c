@@ -856,11 +856,11 @@ poll_active_session(void)
 				cur_rows =
 				    g_gopher.text_line_count;
 #ifdef GEOMYS_SMOLNET
-			/* The first text is worth more than the picture */
+			/* The picture gets one pass before the text shows */
 			if (g_gopher.page_type == PAGE_DIRECTORY ?
 			    g_gopher.item_count > 0 :
 			    g_gopher.text_len > 0)
-				loadanim_stop(g_window);
+				loadanim_release(g_window);
 			if (g_gopher.smol)
 				content_mark_all_dirty();
 #endif
@@ -875,11 +875,15 @@ poll_active_session(void)
 			content_measure_new_rows(
 			    g_window, cur_rows);
 
-			content_draw(g_window);
-			content_update_scroll(g_window);
 #ifdef GEOMYS_SMOLNET
-			loadanim_draw(g_window);
+			if (!loadanim_holding(g_window)) {
+				content_draw(g_window);
+				loadanim_draw(g_window);
+			}
+#else
+			content_draw(g_window);
 #endif
+			content_update_scroll(g_window);
 #ifdef GEOMYS_DOWNLOAD
 		}
 #endif
@@ -900,7 +904,8 @@ tick_animations(void)
 	for (i = 0; i < GEOMYS_MAX_WINDOWS; i++) {
 		BrowserSession *s = session_get(i);
 
-		if (s && s->window && s->gopher.receiving)
+		if (s && s->window && (s->gopher.receiving ||
+		    loadanim_holding(s->window)))
 			loadanim_tick(s->window);
 	}
 }
@@ -1221,7 +1226,9 @@ handle_page_loaded(void)
 #ifdef GEOMYS_SMOLNET
 	Boolean smol_error = false;
 
-	loadanim_stop(g_window);
+	if (g_gopher.page_type == PAGE_DOWNLOAD ||
+	    g_gopher.page_type == PAGE_IMAGE)
+		loadanim_stop(g_window);
 #endif
 
 #ifdef GEOMYS_DOWNLOAD
@@ -1256,6 +1263,17 @@ handle_page_loaded(void)
 		    g_gopher.cur_selector, title);
 		smol_error = g_gopher.smol->is_error;
 	}
+	/* Bad news doesn't wait for the picture, and printing can't */
+	if (smol_error || g_gopher.conn.timed_out ||
+	    g_gopher.conn.state == CONN_STATE_ERROR ||
+	    g_gopher.cur_type == GOPHER_ERROR
+#ifdef GEOMYS_PRINT
+	    || g_print_after_load
+#endif
+	    )
+		loadanim_stop(g_window);
+	else
+		loadanim_release(g_window);
 #endif
 
 	g_app_state = APP_STATE_IDLE;
@@ -1376,7 +1394,10 @@ handle_page_loaded(void)
 	 * draw to skip rows if a hover event set a dirty flag
 	 * between intermediate draws. */
 	content_mark_all_dirty();
-	content_draw(g_window);
+#ifdef GEOMYS_SMOLNET
+	if (!loadanim_holding(g_window))
+#endif
+		content_draw(g_window);
 	content_update_scroll(g_window);
 	browser_draw(g_window);
 	SetPort(save);
@@ -2119,6 +2140,12 @@ handle_key_down(EventRecord *event)
 		}
 		return;
 	}
+
+#ifdef GEOMYS_SMOLNET
+	/* So does any key, which then does what it always does */
+	if (loadanim_holding(g_window))
+		loadanim_stop(g_window);
+#endif
 
 	if (event->modifiers & cmdKey) {
 		/* Cmd-[ = back, Cmd-] = forward */
@@ -3801,6 +3828,25 @@ handle_mouse_down(EventRecord *event)
 	short part;
 
 	part = FindWindow(event->where, &win);
+
+#ifdef GEOMYS_SMOLNET
+	/* A click on the loading picture skips to the page */
+	if (part == inContent && win == FrontWindow() &&
+	    loadanim_holding(win)) {
+		GrafPtr save;
+		Point pt = event->where;
+		Rect r;
+
+		GetPort(&save);
+		SetPort(win);
+		GlobalToLocal(&pt);
+		SetPort(save);
+		browser_get_content_rect(win, &r);
+		loadanim_stop(win);
+		if (PtInRect(pt, &r))
+			return;
+	}
+#endif
 
 	switch (part) {
 	case inMenuBar:

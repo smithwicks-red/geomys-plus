@@ -20,6 +20,8 @@ void loadanim_frame(short kind, short frame,
 /* Rows a kind really uses (the rest are blank), and its loop length. */
 short loadanim_rows(short kind);
 short loadanim_frames(short kind);
+/* Frames of one pass: what a page waits for before it shows. */
+short loadanim_pass(short kind);
 
 #ifndef LOADANIM_HOST
 #include <Windows.h>
@@ -31,6 +33,11 @@ void loadanim_tick(WindowPtr win);
 /* Stops and InvalRects the area it used. Safe when not running. */
 void loadanim_stop(WindowPtr win);
 Boolean loadanim_active(WindowPtr win);
+/* The page is ready. Stops now if one pass has been shown; if not, the
+ * window is "holding": the page stays hidden (content_draw knows) until
+ * loadanim_tick ends the pass, or until loadanim_stop. */
+void loadanim_release(WindowPtr win);
+Boolean loadanim_holding(WindowPtr win);
 /* Redraw the current frame inside an update event. */
 void loadanim_draw(WindowPtr win);
 #endif

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **Geomys+** is a fork of Geomys that adds Gemini, Finger, Spartan and Nex: read `docs/SMOLNET_PLAN.md` first. New code is in `src/smolnet/` and `src/tls/`; host tests are `tests/smolnet/core/run_tests.sh`. With `GEOMYS_SMOLNET`, `GopherItem.selector` is 256 bytes. The public identity of this fork is "smithwicks-red" only. In this fork `origin` is GitHub (`smithwicks-red/geomys-plus`) and is pushed to directly; the Forgejo notes below are upstream's.
+> **Geomys+** is a fork of Geomys that adds Gemini, Finger, Spartan and Nex: read `docs/SMOLNET_PLAN.md` first. New code is in `src/smolnet/` and `src/tls/`; host tests are `tests/smolnet/core/run_tests.sh`. With `GEOMYS_SMOLNET`, `GopherItem.selector` is 256 bytes. Geomys+ ships as ONE application with everything on, as a `.hqx`: no lite, minimal or 512Ke editions (the original Geomys serves small Macs). The public identity of this fork is "smithwicks-red" only. In this fork `origin` is GitHub (`smithwicks-red/geomys-plus`) and is pushed to directly; the Forgejo notes below are upstream's.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -33,8 +33,6 @@ The SIZE resource controls how much memory MultiFinder/System 7 gives Geomys. De
 
 | Preset | Preferred | Minimum | Max Windows |
 |--------|-----------|---------|-------------|
-| Minimal | 512KB | 256KB | 1 |
-| Lite | 1280KB | 896KB | 2 |
 | Full | 3584KB | 2176KB | 3 |
 
 On machines with more RAM (8MB, 32MB+), increase the SIZE resource clamp in `scripts/build.sh` (lines 216-221) to give Geomys a larger heap partition:
@@ -59,15 +57,15 @@ Users can also adjust memory after building via Finder's "Get Info" on the Geomy
 
 ### Debug Build Flag
 
-`--debug` enables `GEOMYS_DEBUG` which adds diagnostic info to the status bar (item counts, timing). Example: `./scripts/build.sh --preset minimal --debug`
+`--debug` enables `GEOMYS_DEBUG` which adds diagnostic info to the status bar (item counts, timing). Example: `./scripts/build.sh --debug`
 
 ### Feature Flags
 
-Per-feature CMake options are defined in `CMakeLists.txt` and surfaced via `--flag`/`--no-flag` in `scripts/build.sh`. See `docs/BUILD.md` for the full table. `GEOMYS_UTF8` (auto-detected UTF-8 decoding for directory titles and text content, transcoding to Mac Roman with a CP437 fallback) is ON in full and lite presets, OFF in minimal (mirrors `GEOMYS_CP437`).
+Per-feature CMake options are defined in `CMakeLists.txt` and surfaced via `--flag`/`--no-flag` in `scripts/build.sh`. See `docs/BUILD.md` for the full table. `GEOMYS_UTF8` (auto-detected UTF-8 decoding for directory titles and text content, transcoding to Mac Roman with a CP437 fallback) is ON.
 
 ### Releases & Artifact Verification
 
-`scripts/release.sh vX.Y.Z` builds all 4 editions (`build.sh --clean --preset {full,lite,minimal,512ke}` → 12 artifacts: `.dsk`/`.hqx`/`.sit`; 512ke links a fresh talkip clone pinned by `TALKIP_REF`, default `v0.1.0`) then tries to publish to Forgejo/GitHub; with no `FORGEJO_TOKEN`/`gh auth` it skips publishing and leaves the artifacts in `build/` (ready for Macintosh Garden upload). The build stamps the version only if tag `vX.Y.Z` is at **HEAD** — bump `CMakeLists.txt`, the resource file (`geomys.r` + its `'vers'` resources), and `docs/About Geomys`, finalize CHANGELOG, then commit + tag before building.
+`scripts/release.sh vX.Y.Z` builds the one `.hqx` then tries to publish to Forgejo/GitHub; with no `FORGEJO_TOKEN`/`gh auth` it skips publishing and leaves the artifacts in `build/` (ready for Macintosh Garden upload). The build stamps the version only if tag `vX.Y.Z` is at **HEAD** — bump `CMakeLists.txt`, the resource file (`geomys.r` + its `'vers'` resources), and `docs/About Geomys`, finalize CHANGELOG, then commit + tag before building.
 
 Verify artifacts host-side (no Mac): `.dsk` via `hmount` (valid HFS + app); `.hqx` via `hexbin` (decoded `.bin` differs only in MacBinary header dates — resource fork is byte-identical); `.sit` via `macunpack -f` (resource fork byte-identical). To confirm a `.sit` opens in real StuffIt, test in **Basilisk/System 7** (System 6 has no Expander). Details in the `reference_release_and_artifact_verification` and `reference_sit_stuffit_basilisk_test` memories.
 

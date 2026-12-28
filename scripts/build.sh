@@ -48,50 +48,6 @@ PRESET=""
 # --- Apply preset ---
 apply_preset() {
     case "$1" in
-        minimal)
-            GEOMYS_OFFSCREEN=OFF
-            GEOMYS_STATUS_BAR=ON
-            GEOMYS_FAVORITES=OFF
-            GEOMYS_COLOR=OFF
-            GEOMYS_THEMES=ON
-            GEOMYS_DOWNLOAD=OFF
-            GEOMYS_GOPHER_PLUS=OFF
-            GEOMYS_GLYPHS=OFF
-            GEOMYS_CP437=OFF
-            GEOMYS_UTF8=OFF
-            GEOMYS_STYLES=ON
-            GEOMYS_CACHE=OFF
-            GEOMYS_CLIPBOARD=ON
-            GEOMYS_HTML=ON
-            GEOMYS_TELNET=ON
-            GEOMYS_DRAG=OFF
-            GEOMYS_APPLESCRIPT=OFF
-            GEOMYS_SMOLNET=OFF
-            GEOMYS_GEMINI=OFF
-            GEOMYS_MAX_WINDOWS=1
-            ;;
-        lite|macplus)
-            GEOMYS_OFFSCREEN=ON
-            GEOMYS_STATUS_BAR=ON
-            GEOMYS_FAVORITES=ON
-            GEOMYS_COLOR=OFF
-            GEOMYS_THEMES=ON
-            GEOMYS_DOWNLOAD=OFF
-            GEOMYS_GOPHER_PLUS=OFF
-            GEOMYS_GLYPHS=OFF
-            GEOMYS_CP437=ON
-            GEOMYS_UTF8=ON
-            GEOMYS_STYLES=ON
-            GEOMYS_CACHE=OFF
-            GEOMYS_CLIPBOARD=ON
-            GEOMYS_HTML=ON
-            GEOMYS_TELNET=ON
-            GEOMYS_DRAG=OFF
-            GEOMYS_APPLESCRIPT=OFF
-            GEOMYS_SMOLNET=ON
-            GEOMYS_GEMINI=OFF
-            GEOMYS_MAX_WINDOWS=2
-            ;;
         full|default)
             GEOMYS_OFFSCREEN=ON
             GEOMYS_STATUS_BAR=ON
@@ -114,13 +70,9 @@ apply_preset() {
             GEOMYS_GEMINI=ON
             GEOMYS_MAX_WINDOWS=3
             ;;
-        512ke)
-            # Released 512Ke edition: minimal linked against talkip (no MacTCP)
-            apply_preset minimal
-            GEOMYS_TALKIP=ON
-            ;;
         *)
-            echo "Error: unknown preset '$1' (valid: minimal, lite, full, 512ke; macplus is alias for lite)"
+            echo "Error: unknown preset '$1'. Geomys+ is one application (full);"
+            echo "for smaller Macs, use the original: https://github.com/ecliptik/geomys"
             exit 1
             ;;
     esac
@@ -463,18 +415,11 @@ else
     fi
 fi
 
-# --- Determine file prefix from preset ---
-PRESET_LABEL="${PRESET:-full}"
-[ "$PRESET_LABEL" = "macplus" ] && PRESET_LABEL="lite"
-[ "$PRESET_LABEL" = "default" ] && PRESET_LABEL="full"
-case "$PRESET_LABEL" in
-    full)    FILE_PREFIX="GeomysPlus" ;;
-    minimal) FILE_PREFIX="GeomysPlus-Minimal" ;;
-    512ke)   FILE_PREFIX="GeomysPlus-512Ke" ;;
-    *)       FILE_PREFIX="GeomysPlus-Lite" ;;
-esac
-# Other talkip builds get their own name so they never overwrite a MacTCP edition
-if [ "$GEOMYS_TALKIP" = "ON" ] && [ "$PRESET_LABEL" != "512ke" ]; then
+# --- File prefix: there is only one Geomys+ ---
+PRESET_LABEL="full"
+FILE_PREFIX="GeomysPlus"
+# A talkip build gets its own name so it never overwrites the MacTCP one
+if [ "$GEOMYS_TALKIP" = "ON" ]; then
     FILE_PREFIX="${FILE_PREFIX}-TalkIP"
 fi
 

@@ -12,6 +12,9 @@
 #include <stdio.h>
 #include <ctype.h>
 
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/loadanim.h"
+#endif
 #include "content.h"
 #include "browser.h"
 #include "gopher.h"
@@ -1776,7 +1779,12 @@ content_draw(WindowPtr win)
 	/* Erase each row as we draw to reduce flicker.
 	 * Full EraseRect at top causes visible flash. */
 
-	if (!g_page) {
+	if (!g_page
+#ifdef GEOMYS_SMOLNET
+	    /* the loading picture is still playing: an empty page */
+	    || loadanim_holding(win)
+#endif
+	    ) {
 #ifdef GEOMYS_THEMES
 		{
 			const ThemeColors *t = theme_current();
@@ -3624,6 +3632,12 @@ content_cursor_update(WindowPtr win, Point local_pt)
 	short new_hover = -1;
 	const void *th = theme_current();
 
+#ifdef GEOMYS_SMOLNET
+	if (loadanim_holding(win)) {
+		InitCursor();
+		return;
+	}
+#endif
 	content_get_rect(win, &r);
 
 	/* Only change cursor if mouse is in content area */

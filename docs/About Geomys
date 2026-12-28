@@ -37,9 +37,10 @@ Type an address and press Return:
   spartan://mozz.us/               Spartan
   nex://nightfall.city/            Nex
 
-More places are in the Directory menu. Gemini is only
-in the full edition; the Minimal and 512Ke editions
-have only Gopher.
+More places are in the Directory menu.
+
+  A small picture plays once while a page loads. Click
+  or press a key to skip it.
 
   Gemini is encrypted, and the first page from a site
   takes some seconds on a slow Mac. Press Command-.
@@ -74,7 +75,9 @@ System Requirements
   - MacTCP 2.1 (configured with a valid TCP/IP
     connection; also works under Open Transport's
     MacTCP compatibility layer)
-  - 4 MB RAM recommended, 8 MB for the full edition
+  - 4 MB RAM, 8 MB recommended
+  - A 68030 or Power Macintosh is recommended: Gemini's
+    encryption is hard work for a 68000
   - Network connection (Ethernet or compatible)
 
 
