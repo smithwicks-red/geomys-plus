@@ -13,6 +13,8 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 - Links to any of these open in Geomys+ from every page, including `URL:` items in Gopher menus. The address bar, favorites, home page, history and page cache accept them all.
 - Small ASCII animations while a page loads, one per protocol.
 - A few places to start in the Directory menu.
+- A new icon: the original's compact Mac in six colors, with a plus on its screen.
+- A brushed-metal About panel in color, with links and a Credits window. Black and white Macs get a plain one with the same credits.
 - Build options `GEOMYS_SMOLNET` and `GEOMYS_GEMINI` (`--smolnet`, `--gemini`). The Full edition has both, Lite has everything but Gemini, and Minimal and 512Ke stay Gopher only.
 
 ### Changed
@@ -24,6 +26,7 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 
 ### Fixed
 
+- Dimmed toolbar buttons could show as dark blocks in thousands or millions of colors.
 - Following a link to an HTML page could use the link's title after its memory was freed.
 - A load that was stopped before any row arrived could leave the old picture on screen.
 - Going back after more than ten pages could show the wrong page: when the history was full, the page cache lost track of it. Storing a page again also leaked the old copy.

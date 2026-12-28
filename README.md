@@ -243,6 +243,7 @@ Host tests for the new protocols need only a C compiler, Python 3 and OpenSSL. T
 
 - **[Geomys](https://github.com/ecliptik/geomys)** by Micheal Waltz, the browser this is a fork of. ISC license.
 - **[BearSSL](https://bearssl.org/)** by Thomas Pornin and **[macTLS](https://github.com/mplsllc/macTLS)**, the cryptography and TLS 1.3 behind Gemini. macTLS adapts [Certainly](https://github.com/minorbug/certainly) by Matt Baker. MIT license.
+- **[EB Garamond](https://github.com/georgd/EB-Garamond)** by Georg Duffner, the lettering of the About panel. SIL Open Font License.
 - **[Claude Code](https://claude.ai/code)** by [Anthropic](https://www.anthropic.com/)
 - **[Retro68](https://github.com/autc04/Retro68)** by Wolfgang Thaller
 - **[Snow](https://snowemu.com/)** emulator
