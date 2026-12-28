@@ -269,7 +269,7 @@ do_print(void)
 	GopherState *gs = &g_gopher;
 	TPPrPort prPort;
 	TPrStatus prStatus;
-	char uri[300];
+	char uri[GOPHER_URI_SIZE];
 	char title[80];
 
 	if (gs->page_type == PAGE_NONE ||

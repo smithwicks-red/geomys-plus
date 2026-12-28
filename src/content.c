@@ -15,6 +15,9 @@
 #include "content.h"
 #include "browser.h"
 #include "gopher.h"
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/smolnet.h"
+#endif
 #include "gopher_types.h"
 #include "main.h"
 #include "settings.h"
@@ -196,6 +199,28 @@ static pascal void scroll_action(ControlHandle ctl, short part);
 static pascal void hscroll_action(ControlHandle ctl, short part);
 static ControlActionUPP g_scroll_upp = 0L;
 static ControlActionUPP g_hscroll_upp = 0L;
+
+#ifdef GEOMYS_SMOLNET
+/* Headings on Gemini pages are drawn bold */
+static Boolean
+is_heading(const GopherItem *item)
+{
+	return item->style >= SMOL_STYLE_H1 && item->style <= SMOL_STYLE_H3;
+}
+
+/* Use a row's style in the current port. Returns the style to put back
+ * with TextFace. */
+static short
+row_face(short row)
+{
+	short old = ((GrafPtr)qd.thePort)->txFace;
+
+	if (g_page && g_page->page_type == PAGE_DIRECTORY && row >= 0 &&
+	    row < g_page->item_count && is_heading(&g_page->items[row]))
+		TextFace(bold);
+	return old;
+}
+#endif
 
 /* Forward declaration */
 static void content_calc_max_width(WindowPtr win);
@@ -715,6 +740,13 @@ umn_tag(char type)
 	case GOPHER_RTF:       return "<MIME>";
 	case GOPHER_HTML:      return "<HTML>";
 	case GOPHER_SOUND:     return "<)";
+#ifdef GEOMYS_SMOLNET
+	case SMOL_GEMINI:      return "<Gemini>";
+	case SMOL_FINGER:      return "<Finger>";
+	case SMOL_SPARTAN:     return "<Spartan>";
+	case SMOL_NEX:         return "<Nex>";
+	case SMOL_SPARTAN_ASK: return "<?>";
+#endif
 	default:               return 0L;
 	}
 }
@@ -746,6 +778,13 @@ xgopher_prefix(char type)
 	case GOPHER_HTML:      return "<htm> ";
 	case GOPHER_DOC:       return "<doc> ";
 	case GOPHER_RTF:       return "<rtf> ";
+#ifdef GEOMYS_SMOLNET
+	case SMOL_GEMINI:      return "<gem> ";
+	case SMOL_FINGER:      return "<fng> ";
+	case SMOL_SPARTAN:     return "<spa> ";
+	case SMOL_NEX:         return "<nex> ";
+	case SMOL_SPARTAN_ASK: return "<ask> ";
+#endif
 	case GOPHER_ERROR:
 	default:               return "< ? > ";
 	}
@@ -774,6 +813,13 @@ pcgopher_tag_char(char type)
 	case GOPHER_PNG:        return 'I';
 	case GOPHER_HTML:       return 'H';
 	case GOPHER_SOUND:      return 'M';
+#ifdef GEOMYS_SMOLNET
+	case SMOL_GEMINI:       return 'G';
+	case SMOL_FINGER:       return '@';
+	case SMOL_SPARTAN:      return '+';
+	case SMOL_NEX:          return 'N';
+	case SMOL_SPARTAN_ASK:  return 'S';
+#endif
 	case GOPHER_DOC:
 	case GOPHER_RTF:        return 'F';
 	default:                return '?';
@@ -994,6 +1040,12 @@ format_row_text(GopherItem *item, short page_style, char *buf,
 			 * uniformly in angle brackets for every row. */
 			if (pos + 4 < bufsiz) {
 				buf[pos++] = '<';
+#ifdef GEOMYS_SMOLNET
+				if (smol_is_type(item->type))
+					buf[pos++] = pcgopher_tag_char(
+					    item->type);
+				else
+#endif
 				buf[pos++] = item->type ?
 				    item->type : '?';
 				buf[pos++] = '>';
@@ -1251,6 +1303,9 @@ content_draw_row(WindowPtr win, short row_index,
 
 	TextFont(g_font_id);
 	TextSize(g_font_size);
+#ifdef GEOMYS_SMOLNET
+	(void)row_face(row_index);
+#endif
 	content_width = r.right - r.left - CONTENT_LEFT_MARGIN * 2;
 
 	item = &g_page->items[row_index];
@@ -1521,6 +1576,9 @@ content_draw_row(WindowPtr win, short row_index,
 
 #ifdef GEOMYS_CLIPBOARD
 	content_draw_selection(win, row_index, y, &r, line, len);
+#endif
+#ifdef GEOMYS_SMOLNET
+	TextFace(0);
 #endif
 
 	/* Keyboard selection focus ring */
@@ -1890,6 +1948,7 @@ content_draw(WindowPtr win)
 #ifdef GEOMYS_OFFSCREEN
 		/* Tail erase extends the dirty region to
 		 * cover the bottom — force full blit */
+		dirty_lo = 0;   /* no rows drawn: it was 32767 too */
 		dirty_hi = 32767;
 #endif
 		SetRect(&erase_r, r.left, last_y,
@@ -2016,6 +2075,15 @@ navigate_gopher_item(WindowPtr win, GopherItem *item)
 		return true;
 	}
 
+#ifdef GEOMYS_SMOLNET
+	/* Spartan prompt link: ask, then send the text */
+	if (item->type == SMOL_SPARTAN_ASK) {
+		do_smol_prompt(item);
+		content_draw(win);
+		return true;
+	}
+#endif
+
 	/* Type 2 (CSO) — show phonebook query dialog */
 	if (item->type == GOPHER_CSO) {
 		do_cso_dialog(item->display,
@@ -2028,13 +2096,21 @@ navigate_gopher_item(WindowPtr win, GopherItem *item)
 	/* HTML type — extract URL or fetch as text */
 	if (item->type == GOPHER_HTML) {
 		if (strncmp(item->selector, "URL:", 4) == 0) {
+#ifdef GEOMYS_SMOLNET
+			/* Ours if we speak the protocol */
+			if (known_url(item->selector + 4)) {
+				do_navigate_url_titled(
+				    item->selector + 4, item->display);
+				return true;
+			}
+#endif
 			do_html_url_dialog(item->selector + 4,
 			    item->display);
 			content_draw(win);
 			return true;
 		}
 		if (strncmp(item->selector, "GET ", 4) == 0) {
-			char url[300];
+			char url[GOPHER_URI_SIZE];
 			snprintf(url, sizeof(url),
 			    "http://%s:%d%s",
 			    item->host, item->port,
@@ -2045,7 +2121,7 @@ navigate_gopher_item(WindowPtr win, GopherItem *item)
 		}
 		/* Bare HTML — fetch and render */
 		{
-			char uri[300];
+			char uri[GOPHER_URI_SIZE];
 			gopher_build_uri(uri, sizeof(uri),
 			    item->host, item->port,
 #ifdef GEOMYS_HTML
@@ -2097,7 +2173,7 @@ navigate_gopher_item(WindowPtr win, GopherItem *item)
 
 	/* Navigable types — build URI and navigate */
 	if (gopher_type_navigable(item->type)) {
-		char uri[300];
+		char uri[GOPHER_URI_SIZE];
 		char clean_name[80];
 		const char *d;
 		short ni;
@@ -2232,6 +2308,9 @@ pixel_to_col(short row, short pixel_x, WindowPtr win)
 {
 	char buf[256];
 	short len, i, accum, cw;
+#ifdef GEOMYS_SMOLNET
+	short face;
+#endif
 	Rect r;
 
 	content_get_rect(win, &r);
@@ -2247,14 +2326,20 @@ pixel_to_col(short row, short pixel_x, WindowPtr win)
 	TextFont(g_font_id);
 	TextSize(g_font_size);
 
+#ifdef GEOMYS_SMOLNET
+	face = row_face(row);
+#endif
 	accum = 0;
 	for (i = 0; i < len; i++) {
 		cw = CharWidth(buf[i]);
 		if (accum + cw / 2 > pixel_x)
-			return i;
+			break;
 		accum += cw;
 	}
-	return len;
+#ifdef GEOMYS_SMOLNET
+	TextFace(face);
+#endif
+	return i;
 }
 
 /*
@@ -2265,7 +2350,10 @@ static short
 col_to_pixel(short row, short col, WindowPtr win)
 {
 	char buf[256];
-	short len;
+	short len, x;
+#ifdef GEOMYS_SMOLNET
+	short face;
+#endif
 	Rect r;
 
 	content_get_rect(win, &r);
@@ -2278,8 +2366,15 @@ col_to_pixel(short row, short col, WindowPtr win)
 	TextFont(g_font_id);
 	TextSize(g_font_size);
 
-	return r.left + TEXT_X_OFFSET - g_hscroll_pos +
+#ifdef GEOMYS_SMOLNET
+	face = row_face(row);
+#endif
+	x = r.left + TEXT_X_OFFSET - g_hscroll_pos +
 	    TextWidth(buf, 0, col);
+#ifdef GEOMYS_SMOLNET
+	TextFace(face);
+#endif
+	return x;
 }
 
 /* Normalize selection: ensure start <= end in reading order */
@@ -2728,7 +2823,7 @@ do_directory_navigate(WindowPtr win, GopherState *gs,
 
 			if (dx > 3 || dy > 3) {
 				/* Threshold exceeded — start drag */
-				char uri[300];
+				char uri[GOPHER_URI_SIZE];
 
 				gopher_build_uri(uri, sizeof(uri),
 				    item->host, item->port,
@@ -3157,6 +3252,12 @@ content_scroll_to_top(void)
 	g_scroll_pos = 0;
 	g_hscroll_pos = 0;
 	g_selected_row = -1;
+#ifdef GEOMYS_SMOLNET
+	/* The mouse may be over the address bar, where nothing clears a
+	 * highlight left from the old page */
+	g_hover_row = -1;
+	g_hover_status_row = -1;
+#endif
 	/* Every caller is starting a new page load into the same
 	 * GopherState, so content_set_page never runs. Drop the
 	 * width watermark and max too, or the incremental measure
@@ -3632,7 +3733,7 @@ content_cursor_update(WindowPtr win, Point local_pt)
 					    item->port);
 					browser_set_hover_status(hint);
 				} else {
-					char uri[300];
+					char uri[GOPHER_URI_SIZE];
 #ifdef GEOMYS_GOPHER_PLUS
 					extern GeomysPrefs g_prefs;
 #endif
@@ -4030,6 +4131,10 @@ content_measure_new_rows(WindowPtr win, short total)
 			    sizeof(line), 0L, 0L, rn);
 			if (len > 255) len = 255;
 			w = TextWidth(line, 0, len) + 5;
+#ifdef GEOMYS_SMOLNET
+			if (is_heading(item))
+				w += len;       /* bold: 1 pixel each */
+#endif
 			if (w > g_content_max_width)
 				g_content_max_width = w;
 		}
@@ -4152,6 +4257,10 @@ content_calc_max_width(WindowPtr win)
 			    sizeof(line), 0L, 0L, rn);
 			if (len > 255) len = 255;
 			w = TextWidth(line, 0, len) + 5;
+#ifdef GEOMYS_SMOLNET
+			if (is_heading(item))
+				w += len;       /* bold: 1 pixel each */
+#endif
 			if (w > g_content_max_width)
 				g_content_max_width = w;
 		}

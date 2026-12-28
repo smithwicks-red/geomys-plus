@@ -58,6 +58,36 @@ history_push(const char *host, short port, char type,
 	g_count++;
 }
 
+#ifdef GEOMYS_SMOLNET
+void
+history_update_current(const char *host, short port, char type,
+    const char *selector, const char *title)
+{
+	HistoryEntry *e;
+
+	if (g_pos < 0 || g_pos >= g_count)
+		return;
+	e = &g_history[g_pos];
+	strncpy(e->host, host, sizeof(e->host) - 1);
+	e->port = port;
+	e->type = type;
+	strncpy(e->selector, selector, sizeof(e->selector) - 1);
+	if (title && title[0]) {
+		strncpy(e->title, title, sizeof(e->title) - 1);
+		e->title[sizeof(e->title) - 1] = '\0';
+	}
+}
+
+void
+history_drop_current(void)
+{
+	if (g_pos >= 0 && g_pos == g_count - 1) {
+		g_count--;
+		g_pos--;
+	}
+}
+#endif
+
 Boolean
 history_can_back(void)
 {

@@ -8,7 +8,9 @@ BUILD_DIR="$SCRIPT_DIR/build"
 
 # Creator code — 4-char Mac OSType identifying this app. Change when
 # porting this script to another project.
-CREATOR_CODE="GEOM"
+CREATOR_CODE="GEO+"
+# Name in the Finder (the build target stays "Geomys")
+APP_NAME="Geomys+"
 
 # Shared Mac tooling (sit archiver, macbinary_split.py) lives outside
 # the repo so it can be reused across Flynn, Geomys, etc.
@@ -34,6 +36,8 @@ GEOMYS_HTML=ON
 GEOMYS_TELNET=ON
 GEOMYS_DRAG=OFF
 GEOMYS_APPLESCRIPT=OFF
+GEOMYS_SMOLNET=ON
+GEOMYS_GEMINI=ON
 GEOMYS_DEBUG=OFF
 GEOMYS_TALKIP=OFF
 TALKIP_DIR=""          # talkip source; empty = CMake default (../talkip)
@@ -62,6 +66,8 @@ apply_preset() {
             GEOMYS_TELNET=ON
             GEOMYS_DRAG=OFF
             GEOMYS_APPLESCRIPT=OFF
+            GEOMYS_SMOLNET=OFF
+            GEOMYS_GEMINI=OFF
             GEOMYS_MAX_WINDOWS=1
             ;;
         lite|macplus)
@@ -82,6 +88,8 @@ apply_preset() {
             GEOMYS_TELNET=ON
             GEOMYS_DRAG=OFF
             GEOMYS_APPLESCRIPT=OFF
+            GEOMYS_SMOLNET=ON
+            GEOMYS_GEMINI=OFF
             GEOMYS_MAX_WINDOWS=2
             ;;
         full|default)
@@ -102,6 +110,8 @@ apply_preset() {
             GEOMYS_TELNET=ON
             GEOMYS_DRAG=OFF
             GEOMYS_APPLESCRIPT=OFF
+            GEOMYS_SMOLNET=ON
+            GEOMYS_GEMINI=ON
             GEOMYS_MAX_WINDOWS=3
             ;;
         512ke)
@@ -179,6 +189,10 @@ while [[ $# -gt 0 ]]; do
         --no-drag)       GEOMYS_DRAG=OFF;             shift ;;
         --applescript)   GEOMYS_APPLESCRIPT=ON;       shift ;;
         --no-applescript) GEOMYS_APPLESCRIPT=OFF;     shift ;;
+        --smolnet)       GEOMYS_SMOLNET=ON;           shift ;;  # Finger, Spartan, Nex, animations
+        --no-smolnet)    GEOMYS_SMOLNET=OFF; GEOMYS_GEMINI=OFF; shift ;;
+        --gemini)        GEOMYS_GEMINI=ON;            shift ;;  # Gemini over TLS
+        --no-gemini)     GEOMYS_GEMINI=OFF;           shift ;;
         --talkip)        GEOMYS_TALKIP=ON;            shift ;;  # TCP/IP over LocalTalk (talkip), no MacTCP
         --talkip-dir)    TALKIP_DIR="$2";             shift 2 ;;
         --debug)         GEOMYS_DEBUG=ON;             shift ;;
@@ -209,6 +223,12 @@ if [ "$GEOMYS_COLOR" = "ON" ] && [ "$GEOMYS_THEMES" = "OFF" ]; then
     GEOMYS_COLOR=OFF
 fi
 
+# GEMINI builds on SMOLNET
+if [ "$GEOMYS_GEMINI" = "ON" ] && [ "$GEOMYS_SMOLNET" = "OFF" ]; then
+    echo "Note: --gemini requires --smolnet, enabling it"
+    GEOMYS_SMOLNET=ON
+fi
+
 # --- Compute SIZE resource partition ---
 compute_size() {
     local base=100
@@ -227,11 +247,17 @@ compute_size() {
     [ "$GEOMYS_GOPHER_PLUS" = "ON" ] && shared=$(( shared + 3 ))
     [ "$GEOMYS_THEMES" = "ON" ] && shared=$(( shared + 2 ))
 
+    [ "$GEOMYS_GEMINI" = "ON" ] && shared=$(( shared + 110 ))
+
     # Per-session memory: items(80KB) + text(32KB) + tcp(12KB) + history(4KB) = 128KB
     # Color builds add ~400KB per window for 8-bit GWorld offscreen buffer
     local per_session=128
     [ "$GEOMYS_COLOR" = "ON" ] && per_session=$(( per_session + 400 ))
     [ "$GEOMYS_CACHE" = "ON" ] && per_session=$(( per_session + 100 ))
+    # Selectors twice as long (items grow by about 40%), page parser
+    [ "$GEOMYS_SMOLNET" = "ON" ] && per_session=$(( per_session + 50 ))
+    # TLS: up to 55KB while a page loads, and the page parser
+    [ "$GEOMYS_GEMINI" = "ON" ] && per_session=$(( per_session + 80 ))
     local session_total=$(( per_session * GEOMYS_MAX_WINDOWS ))
 
     # Total with 30% headroom
@@ -250,6 +276,16 @@ compute_size() {
         max_pref=2560
         max_min=1536
     fi
+    # Longer selectors for each window
+    if [ "$GEOMYS_SMOLNET" = "ON" ]; then
+        max_pref=$(( max_pref + 256 ))
+        max_min=$(( max_min + 128 ))
+    fi
+    # TLS adds roughly 110KB of code, plus up to 55KB per loading window
+    if [ "$GEOMYS_GEMINI" = "ON" ]; then
+        max_pref=$(( max_pref + 768 ))
+        max_min=$(( max_min + 512 ))
+    fi
     # Minimum floors based on window count.
     # MultiFinder honors SIZE resource for heap partition —
     # real hardware testing showed 512/256 is too tight for
@@ -259,6 +295,8 @@ compute_size() {
     if [ "$GEOMYS_MAX_WINDOWS" -ge 2 ]; then
         min_pref=1024
         min_min=768
+        [ "$GEOMYS_SMOLNET" = "ON" ] && { min_pref=1280; min_min=896; }
+        [ "$GEOMYS_GEMINI" = "ON" ] && { min_pref=3584; min_min=2176; }
     fi
     [ $SIZE_PREFERRED -lt $min_pref ] && SIZE_PREFERRED=$min_pref || true
     [ $SIZE_MINIMUM -lt $min_min ] && SIZE_MINIMUM=$min_min || true
@@ -299,7 +337,7 @@ REZ_FILE="$SCRIPT_DIR/resources/geomys.r"
 REZ_BACKUP="$BUILD_DIR/.geomys.r.bak"
 mkdir -p "$BUILD_DIR"
 cp "$REZ_FILE" "$REZ_BACKUP"
-sed -i "s/\"Geomys ${VERSION}\"/\"Geomys ${VERSION_DISPLAY}\"/" "$REZ_FILE"
+sed -i "s/\"Geomys+ ${VERSION}\"/\"Geomys+ ${VERSION_DISPLAY}\"/" "$REZ_FILE"
 
 # Stamp SIZE resource partition (preferred on first line, minimum on second)
 sed -i "0,/[0-9]* \* 1024/{s/[0-9]* \* 1024/${SIZE_PREFERRED} * 1024/}" "$REZ_FILE"
@@ -335,6 +373,8 @@ cmake "$SCRIPT_DIR" -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" -DCMAKE_BUILD_TYPE=MinSi
     -DGEOMYS_TELNET="$GEOMYS_TELNET" \
     -DGEOMYS_DRAG="$GEOMYS_DRAG" \
     -DGEOMYS_APPLESCRIPT="$GEOMYS_APPLESCRIPT" \
+    -DGEOMYS_SMOLNET="$GEOMYS_SMOLNET" \
+    -DGEOMYS_GEMINI="$GEOMYS_GEMINI" \
     -DGEOMYS_DEBUG="$GEOMYS_DEBUG" \
     -DGEOMYS_MAX_WINDOWS="$GEOMYS_MAX_WINDOWS" \
     -DGEOMYS_TALKIP="$GEOMYS_TALKIP" \
@@ -354,6 +394,9 @@ MAC_EPOCH = 2082844800  # seconds between 1904-01-01 and 1970-01-01
 now_mac = calendar.timegm(time.localtime()) + MAC_EPOCH
 with open('$BUILD_DIR/Geomys.bin', 'r+b') as f:
     hdr = bytearray(f.read(128))
+    name = b'$APP_NAME'
+    hdr[1:65] = bytes([len(name)]) + name.ljust(63, b'\\0')   # Finder name
+    hdr[73] |= 0x20                           # has bundle: Finder shows the icon
     hdr[91:95] = struct.pack('>I', now_mac)   # creation date
     hdr[95:99] = struct.pack('>I', now_mac)   # modification date
     hdr[122] = 129                            # MacBinary II version
@@ -368,12 +411,12 @@ with open('$BUILD_DIR/Geomys.bin', 'r+b') as f:
     f.write(bytes(hdr))
 "
 
-# Generate BinHex (.hqx) archive if macutils is available
+# Generate BinHex (.hqx) archive (macutils, else our own packer)
 if command -v binhex >/dev/null 2>&1; then
     binhex "$BUILD_DIR/Geomys.bin" > "$BUILD_DIR/Geomys.hqx"
     echo "BinHex archive created: Geomys.hqx"
 else
-    echo "Note: Install macutils for BinHex output: sudo apt install macutils"
+    python3 "$SCRIPT_DIR/scripts/mkhqx.py" "$BUILD_DIR/Geomys.bin" "$BUILD_DIR/Geomys.hqx"
 fi
 
 # Convert About Geomys line endings to Mac CR format, stamping display version
@@ -386,7 +429,8 @@ fi
 # Post-process 800K floppy image: set creator code and add About Geomys
 if [ -f "$BUILD_DIR/Geomys.dsk" ]; then
     hmount "$BUILD_DIR/Geomys.dsk"
-    hattrib -t APPL -c "$CREATOR_CODE" :Geomys
+    hrename :Geomys ":$APP_NAME"
+    hattrib -t APPL -c "$CREATOR_CODE" ":$APP_NAME"
     if [ -f "$ABOUT_OUT" ]; then
         hcopy -r "$ABOUT_OUT" ":About Geomys"
         hattrib -t ttro -c ttxt ":About Geomys"
@@ -400,13 +444,13 @@ fi
 if [ -x "$SIT_BIN" ] && [ -f "$MACBIN_SPLIT" ]; then
     STAGE="$BUILD_DIR/.sit-staging"
     rm -rf "$STAGE" && mkdir -p "$STAGE"
-    python3 "$MACBIN_SPLIT" split "$BUILD_DIR/Geomys.bin" "$STAGE/Geomys"
+    python3 "$MACBIN_SPLIT" split "$BUILD_DIR/Geomys.bin" "$STAGE/$APP_NAME"
     if [ -f "$ABOUT_OUT" ]; then
         cp "$ABOUT_OUT" "$STAGE/About Geomys"
         python3 "$MACBIN_SPLIT" make-info "$STAGE/About Geomys" ttro ttxt
     fi
     rm -f "$BUILD_DIR/Geomys.sit"
-    if (cd "$STAGE" && "$SIT_BIN" -o "$BUILD_DIR/Geomys.sit" Geomys "About Geomys" >/dev/null); then
+    if (cd "$STAGE" && "$SIT_BIN" -o "$BUILD_DIR/Geomys.sit" "$APP_NAME" "About Geomys" >/dev/null); then
         echo "Stuffit archive created: Geomys.sit"
     else
         echo "Warning: sit failed, skipping .sit artifact"
@@ -424,10 +468,10 @@ PRESET_LABEL="${PRESET:-full}"
 [ "$PRESET_LABEL" = "macplus" ] && PRESET_LABEL="lite"
 [ "$PRESET_LABEL" = "default" ] && PRESET_LABEL="full"
 case "$PRESET_LABEL" in
-    full)    FILE_PREFIX="Geomys" ;;
-    minimal) FILE_PREFIX="Geomys-Minimal" ;;
-    512ke)   FILE_PREFIX="Geomys-512Ke" ;;
-    *)       FILE_PREFIX="Geomys-Lite" ;;
+    full)    FILE_PREFIX="GeomysPlus" ;;
+    minimal) FILE_PREFIX="GeomysPlus-Minimal" ;;
+    512ke)   FILE_PREFIX="GeomysPlus-512Ke" ;;
+    *)       FILE_PREFIX="GeomysPlus-Lite" ;;
 esac
 # Other talkip builds get their own name so they never overwrite a MacTCP edition
 if [ "$GEOMYS_TALKIP" = "ON" ] && [ "$PRESET_LABEL" != "512ke" ]; then
@@ -443,7 +487,7 @@ cp "$BUILD_DIR/Geomys.dsk" "$BUILD_DIR/${FILE_PREFIX}-${VERSION_DISPLAY}.dsk"
 # --- Build summary ---
 ENABLED=""
 DISABLED=""
-for feat in offscreen statusbar favorites gopher-plus glyphs cp437 utf8 styles cache clipboard color themes download html telnet drag applescript; do
+for feat in offscreen statusbar favorites gopher-plus glyphs cp437 utf8 styles cache clipboard color themes download html telnet drag applescript smolnet gemini; do
     case $feat in
         offscreen)    val=$GEOMYS_OFFSCREEN ;;
         statusbar)    val=$GEOMYS_STATUS_BAR ;;
@@ -462,6 +506,8 @@ for feat in offscreen statusbar favorites gopher-plus glyphs cp437 utf8 styles c
         telnet)       val=$GEOMYS_TELNET ;;
         drag)         val=$GEOMYS_DRAG ;;
         applescript)  val=$GEOMYS_APPLESCRIPT ;;
+        smolnet)      val=$GEOMYS_SMOLNET ;;
+        gemini)       val=$GEOMYS_GEMINI ;;
     esac
     if [ "$val" = "ON" ]; then
         ENABLED="$ENABLED $feat"
@@ -491,8 +537,8 @@ echo ""
 echo "To deploy to HFS image:"
 echo "  hmount diskimages/snow-sys608.img"
 echo "  hmkdir :Geomys"
-echo "  hcopy -m build/Geomys.bin ':Geomys:Geomys'"
-echo "  hattrib -t APPL -c ${CREATOR_CODE} ':Geomys:Geomys'"
+echo "  hcopy -m build/Geomys.bin ':Geomys:${APP_NAME}'"
+echo "  hattrib -t APPL -c ${CREATOR_CODE} ':Geomys:${APP_NAME}'"
 echo "  hcopy -r 'build/About Geomys' ':Geomys:About Geomys'"
 echo "  hattrib -t ttro -c ttxt ':Geomys:About Geomys'"
 echo "  humount"

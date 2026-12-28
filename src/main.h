@@ -179,6 +179,8 @@
 /* Window update handler (used by dialog filters for bg redraw) */
 void handle_update(EventRecord *event);
 
+#include "gopher.h"
+
 /* Functions callable from menus and content click handlers */
 void do_new_window(void);
 void do_navigate_url_titled(const char *url, const char *title);
@@ -202,6 +204,12 @@ void do_find_dialog(void);
 void do_getinfo_dialog(void);
 #endif
 void do_cancel_loading(void);
+#ifdef GEOMYS_SMOLNET
+/* Ask for the text of a Spartan prompt link, then send it */
+void do_smol_prompt(const GopherItem *item);
+#endif
+/* A full URL ("scheme://...") of a protocol Geomys+ speaks */
+Boolean known_url(const char *url);
 void navigate_history_to(short index);
 
 /* Show ALRT 128 with current ParamText and re-invalidate the

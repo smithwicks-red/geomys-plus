@@ -99,7 +99,7 @@ drag_receive_handler(WindowPtr theWindow, void *handlerRefCon,
 	unsigned short i;
 	ItemReference item_ref;
 	Size data_size;
-	char url[300];
+	char url[GOPHER_URI_SIZE];
 	OSErr err;
 
 	(void)theWindow;
@@ -132,9 +132,8 @@ drag_receive_handler(WindowPtr theWindow, void *handlerRefCon,
 		     url[data_size - 1] == ' '))
 			url[--data_size] = '\0';
 
-		/* Navigate if it's a gopher URL */
-		if (data_size > 9 &&
-		    strncmp(url, "gopher://", 9) == 0) {
+		/* Navigate if it's a URL we can open */
+		if (known_url(url)) {
 			do_navigate_url(url);
 			return noErr;
 		}

@@ -53,8 +53,8 @@ deploy_snow() {
 
     echo "Deploying to $DISK_IMG..."
     hmount "$DISK_IMG"
-    hcopy -m "$BUILD_DIR/Geomys.bin" ':Geomys:Geomys'
-    hattrib -t APPL -c GEOM ':Geomys:Geomys'
+    hcopy -m "$BUILD_DIR/Geomys.bin" ':Geomys:Geomys+'
+    hattrib -t APPL -c GEO+ ':Geomys:Geomys+'
     if [ -f "$BUILD_DIR/About Geomys" ]; then
         hcopy -r "$BUILD_DIR/About Geomys" ':Geomys:About Geomys'
         hattrib -t ttro -c ttxt ':Geomys:About Geomys'
@@ -80,12 +80,12 @@ deploy_basilisk() {
 
     mkdir -p "$BASILISK_UNIX"
     # Extract MacBinary into extfs format (data fork + resource fork + Finder info)
-    python3 "$EMU_DIR/basilisk/macbin_to_extfs.py" "$BUILD_DIR/Geomys.bin" "$BASILISK_UNIX" Geomys
+    python3 "$EMU_DIR/basilisk/macbin_to_extfs.py" "$BUILD_DIR/Geomys.bin" "$BASILISK_UNIX" "Geomys+"
     if [ -f "$BUILD_DIR/About Geomys" ]; then
         cp "$BUILD_DIR/About Geomys" "$BASILISK_UNIX/About Geomys"
     fi
     echo "Deployed to $BASILISK_UNIX/"
-    echo "In Basilisk II: open Geomys from the Unix volume."
+    echo "In Basilisk II: open Geomys+ from the Unix volume."
 }
 
 # Launch Snow

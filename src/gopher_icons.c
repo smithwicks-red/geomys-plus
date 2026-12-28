@@ -11,6 +11,9 @@
 #include <Quickdraw.h>
 #include <Resources.h>
 #include "gopher_icons.h"
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/smolnet.h"
+#endif
 #include "gopher.h"
 #include "color.h"
 
@@ -302,6 +305,16 @@ gopher_icon_for_type(char type)
 		return (const GopherIcon *)0L;
 	case GOPHER_SOUND:
 		return &icon_table[ICON_SPEAKER];
+#ifdef GEOMYS_SMOLNET
+	case SMOL_GEMINI:
+	case SMOL_SPARTAN:
+	case SMOL_NEX:
+		return &icon_table[ICON_DOCUMENT];
+	case SMOL_FINGER:
+		return &icon_table[ICON_PHONEBOOK];
+	case SMOL_SPARTAN_ASK:
+		return &icon_table[ICON_SEARCH];
+#endif
 	default:
 		return &icon_table[ICON_UNKNOWN];
 	}
@@ -368,6 +381,16 @@ gopher_sicn_for_type(char type)
 		return 0;
 	case GOPHER_SOUND:
 		return SICN_SPEAKER;
+#ifdef GEOMYS_SMOLNET
+	case SMOL_GEMINI:
+	case SMOL_SPARTAN:
+	case SMOL_NEX:
+		return SICN_DOCUMENT;
+	case SMOL_FINGER:
+		return SICN_PHONEBOOK;
+	case SMOL_SPARTAN_ASK:
+		return SICN_SEARCH;
+#endif
 	default:
 		return SICN_UNKNOWN;
 	}

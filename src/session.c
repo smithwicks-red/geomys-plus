@@ -17,6 +17,9 @@
 #ifdef GEOMYS_THEMES
 #include "theme.h"
 #endif
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/loadanim.h"
+#endif
 
 #if GEOMYS_MAX_WINDOWS == 1
 
@@ -80,6 +83,10 @@ session_destroy(BrowserSession *s)
 	 * the next redraw can't dereference the freed page. */
 	history_init();
 	content_invalidate_shadow();
+
+#ifdef GEOMYS_SMOLNET
+	loadanim_stop(s->window);       /* it keeps the window pointer */
+#endif
 
 	/* Remove drag handlers before window disposal */
 #ifdef GEOMYS_DRAG
@@ -184,6 +191,10 @@ session_destroy(BrowserSession *s)
 		TEDispose(s->addr_te);
 		s->addr_te = 0L;
 	}
+
+#ifdef GEOMYS_SMOLNET
+	loadanim_stop(s->window);       /* it keeps the window pointer */
+#endif
 
 	/* Remove drag handlers before window disposal */
 #ifdef GEOMYS_DRAG

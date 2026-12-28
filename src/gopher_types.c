@@ -6,6 +6,9 @@
 #include <Types.h>
 #include "gopher_types.h"
 #include "gopher.h"
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/smolnet.h"
+#endif
 
 /* Download/image types are only navigable when GEOMYS_DOWNLOAD
  * is enabled — otherwise the click interceptors are compiled
@@ -46,6 +49,14 @@ static const GopherTypeInfo type_table[] = {
 	{ GOPHER_PNG,       "PNG",  DL_NAV },
 	{ GOPHER_RTF,       "RTF",  DL_NAV },
 	{ GOPHER_SOUND,     "SND",  DL_NAV },
+
+#ifdef GEOMYS_SMOLNET
+	{ SMOL_GEMINI,      "GEM",  true   },
+	{ SMOL_FINGER,      "FNG",  true   },
+	{ SMOL_SPARTAN,     "SPA",  true   },
+	{ SMOL_NEX,         "NEX",  true   },
+	{ SMOL_SPARTAN_ASK, "?  ",  true   },
+#endif
 
 	{ 0, 0L, false }  /* sentinel */
 };

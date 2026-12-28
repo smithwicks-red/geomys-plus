@@ -58,6 +58,15 @@
 #ifdef GEOMYS_DRAG
 #include "drag.h"
 #endif
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/smolpage.h"
+#include "smolnet/smolui.h"
+#include "smolnet/loadanim.h"
+#endif
+#ifdef GEOMYS_GEMINI
+#include "smolnet/entropy.h"
+#include "smolnet/tofu.h"
+#endif
 
 /* Globals */
 Boolean g_running = true;
@@ -73,7 +82,7 @@ static short saved_key_rep_thresh;
 static NMRec g_nm_rec;
 static Boolean g_nm_posted = false;
 static Handle g_nm_icon = 0L;	/* SICN handle for menu bar icon */
-static unsigned char g_nm_str[] = "\pGeomys: Page loaded";
+static unsigned char g_nm_str[] = "\pGeomys+: Page loaded";
 
 #ifdef GEOMYS_PRINT
 /* Print-after-load: set by kAEPrintDocuments handler */
@@ -86,6 +95,9 @@ static DialogPtr g_dl_dialog = 0L;
 static void dl_progress_open(void);
 static void dl_progress_update(long bytes);
 static void dl_progress_close(void);
+#ifdef GEOMYS_SMOLNET
+static Boolean dl_cut_short;    /* the last download lost its server */
+#endif
 #endif
 
 /* g_window, g_app_state, g_gopher are macros in main.h
@@ -112,10 +124,54 @@ static void handle_page_loaded(void);
 static void calc_std_state(WindowPtr win);
 static void restore_title_bar(void);
 static void poll_active_session(void);
+#ifdef GEOMYS_SMOLNET
+static Boolean smol_attend(void);
+static void show_page_url(void);
+#endif
 static void dismiss_modal(DialogPtr dlg);
 #if GEOMYS_MAX_WINDOWS > 1
 static void poll_all_sessions(void);
 #endif
+
+Boolean
+known_url(const char *url)
+{
+#ifdef GEOMYS_SMOLNET
+	static SmolURL u;
+
+	return strstr(url, "://") != 0L && smol_parse(url, &u) == SMOL_OK;
+#else
+	return strncmp(url, "gopher://", 9) == 0 && url[9];
+#endif
+}
+
+/*
+ * Start loading, with the little picture for the protocol.
+ */
+static Boolean
+start_load(const char *host, unsigned short port, char type,
+    const char *selector)
+{
+#ifdef GEOMYS_SMOLNET
+	short kind = LOADANIM_GOPHER;
+	Boolean ok;
+
+	switch (type) {
+	case SMOL_GEMINI:      kind = LOADANIM_GEMINI; break;
+	case SMOL_FINGER:      kind = LOADANIM_FINGER; break;
+	case SMOL_SPARTAN:
+	case SMOL_SPARTAN_ASK: kind = LOADANIM_SPARTAN; break;
+	case SMOL_NEX:         kind = LOADANIM_NEX; break;
+	}
+	loadanim_start(g_window, kind);
+	ok = gopher_navigate(&g_gopher, host, port, type, selector);
+	if (!ok)
+		loadanim_stop(g_window);
+	return ok;
+#else
+	return gopher_navigate(&g_gopher, host, port, type, selector);
+#endif
+}
 
 /*
  * Apple Events handlers for System 7 compatibility.
@@ -137,8 +193,8 @@ ae_quit_app(const AppleEvent *evt, AppleEvent *reply, long refcon)
 
 /*
  * ae_read_url_from_doc - Read the first document from an Apple Event
- * and extract a gopher:// URL from its contents.
- * Returns true if a valid gopher:// URL was found.
+ * and extract a URL from its contents.
+ * Returns true if it is one we can open.
  */
 static Boolean
 ae_read_url_from_doc(const AppleEvent *evt, char *url, short url_size)
@@ -186,8 +242,7 @@ ae_read_url_from_doc(const AppleEvent *evt, char *url, short url_size)
 				    url[rd - 1] == ' '))
 					url[--rd] = '\0';
 
-				if (rd > 9 && strncmp(url,
-				    "gopher://", 9) == 0)
+				if (known_url(url))
 					result = true;
 			}
 		}
@@ -200,7 +255,7 @@ ae_read_url_from_doc(const AppleEvent *evt, char *url, short url_size)
 static pascal OSErr
 ae_open_doc(const AppleEvent *evt, AppleEvent *reply, long refcon)
 {
-	char url[300];
+	char url[GOPHER_URI_SIZE];
 
 	(void)reply; (void)refcon;
 
@@ -214,7 +269,7 @@ static pascal OSErr
 ae_print_doc(const AppleEvent *evt, AppleEvent *reply, long refcon)
 {
 #ifdef GEOMYS_PRINT
-	char url[300];
+	char url[GOPHER_URI_SIZE];
 
 	(void)reply; (void)refcon;
 
@@ -233,7 +288,7 @@ ae_print_doc(const AppleEvent *evt, AppleEvent *reply, long refcon)
 #ifdef GEOMYS_APPLESCRIPT
 /*
  * Custom AppleScript event handlers (System 7+).
- * Event class 'GEOM', events: 'GURL' (navigate), 'gURL' (get URL).
+ * Event class 'GEO+', events: 'GURL' (navigate), 'gURL' (get URL).
  */
 static pascal OSErr
 ae_script_navigate(const AppleEvent *evt, AppleEvent *reply,
@@ -241,7 +296,7 @@ ae_script_navigate(const AppleEvent *evt, AppleEvent *reply,
 {
 	DescType rt;
 	Size actual;
-	char url[300];
+	char url[GOPHER_URI_SIZE];
 	OSErr err;
 
 	(void)reply; (void)refcon;
@@ -252,7 +307,7 @@ ae_script_navigate(const AppleEvent *evt, AppleEvent *reply,
 		return err;
 	url[actual] = '\0';
 
-	if (actual > 9 && strncmp(url, "gopher://", 9) == 0) {
+	if (known_url(url)) {
 		do_navigate_url(url);
 		return noErr;
 	}
@@ -264,7 +319,7 @@ static pascal OSErr
 ae_script_get_url(const AppleEvent *evt, AppleEvent *reply,
     long refcon)
 {
-	char uri[300];
+	char uri[GOPHER_URI_SIZE];
 
 	(void)evt; (void)refcon;
 
@@ -301,10 +356,10 @@ init_apple_events(void)
 
 #ifdef GEOMYS_APPLESCRIPT
 		/* Custom AppleScript events (System 7+) */
-		AEInstallEventHandler('GEOM', 'GURL',
+		AEInstallEventHandler('GEO+', 'GURL',
 		    NewAEEventHandlerUPP(ae_script_navigate),
 		    0L, false);
-		AEInstallEventHandler('GEOM', 'gURL',
+		AEInstallEventHandler('GEO+', 'gURL',
 		    NewAEEventHandlerUPP(ae_script_get_url),
 		    0L, false);
 #endif
@@ -322,6 +377,9 @@ main(void)
 
 	/* Load preferences before menus so checkmarks are correct */
 	prefs_load(&g_prefs);
+#ifdef GEOMYS_GEMINI
+	entropy_init();
+#endif
 
 #ifdef GEOMYS_COLOR
 	color_detect();
@@ -388,7 +446,12 @@ main(void)
 static void
 init_toolbox(void)
 {
+#ifdef GEOMYS_GEMINI
+	/* TLS needs up to 8 KB of stack, with drawing on top of that */
+	SetApplLimit(LMGetApplLimit() - (1024L * 24));
+#else
 	SetApplLimit(LMGetApplLimit() - (1024 * 8));
+#endif
 	MaxApplZone();
 	MoreMasters();
 	MoreMasters();
@@ -462,10 +525,10 @@ create_session_window(BrowserSession *s)
 	/* procID 8 = zoomDocProc: document window with zoom box + grow box */
 	/* Use NewCWindow on color systems for CGrafPort, NewWindow on B&W */
 	if (g_has_color_qd) {
-		s->window = NewCWindow(0L, &bounds, "\pGeomys", true,
+		s->window = NewCWindow(0L, &bounds, "\pGeomys+", true,
 		    8, (WindowPtr)-1L, true, 0L);
 	} else {
-		s->window = NewWindow(0L, &bounds, "\pGeomys", true,
+		s->window = NewWindow(0L, &bounds, "\pGeomys+", true,
 		    8, (WindowPtr)-1L, true, 0L);
 	}
 
@@ -667,6 +730,11 @@ poll_active_session(void)
 		}
 	}
 
+#ifdef GEOMYS_SMOLNET
+	if (g_gopher.smol && smol_attend())
+		return;
+#endif
+
 	if (needs_draw) {
 		GrafPtr save;
 		char prog[80];
@@ -675,6 +743,9 @@ poll_active_session(void)
 #ifdef GEOMYS_DOWNLOAD
 		if (g_gopher.page_type == PAGE_DOWNLOAD ||
 		    g_gopher.page_type == PAGE_IMAGE) {
+#ifdef GEOMYS_SMOLNET
+			loadanim_stop(g_window);
+#endif
 			if (!g_dl_dialog)
 				dl_progress_open();
 			dl_progress_update(
@@ -752,6 +823,15 @@ poll_active_session(void)
 			else
 				cur_rows =
 				    g_gopher.text_line_count;
+#ifdef GEOMYS_SMOLNET
+			/* The first text is worth more than the picture */
+			if (g_gopher.page_type == PAGE_DIRECTORY ?
+			    g_gopher.item_count > 0 :
+			    g_gopher.text_len > 0)
+				loadanim_stop(g_window);
+			if (g_gopher.smol)
+				content_mark_all_dirty();
+#endif
 			if (cur_rows != prev_rows) {
 				/* New rows arrived — force full
 				 * redraw to ensure all visible
@@ -765,6 +845,9 @@ poll_active_session(void)
 
 			content_draw(g_window);
 			content_update_scroll(g_window);
+#ifdef GEOMYS_SMOLNET
+			loadanim_draw(g_window);
+#endif
 #ifdef GEOMYS_DOWNLOAD
 		}
 #endif
@@ -775,6 +858,30 @@ poll_active_session(void)
 	if (!g_gopher.receiving)
 		handle_page_loaded();
 }
+
+#ifdef GEOMYS_SMOLNET
+static void
+tick_animations(void)
+{
+	short i;
+
+	for (i = 0; i < GEOMYS_MAX_WINDOWS; i++) {
+		BrowserSession *s = session_get(i);
+
+		if (s && s->window && s->gopher.receiving)
+			loadanim_tick(s->window);
+	}
+}
+
+/* An address some other program should open */
+static Boolean
+is_web_url(const char *url)
+{
+	static SmolURL u;
+
+	return smol_parse(url, &u) == SMOL_E_SCHEME;
+}
+#endif
 
 #if GEOMYS_MAX_WINDOWS > 1
 /*
@@ -860,6 +967,10 @@ finish_download(void)
 
 	/* Restore title bar from history */
 	restore_title_bar();
+#ifdef GEOMYS_SMOLNET
+	/* A Gemini file had its own address up there */
+	show_page_url();
+#endif
 
 	/* Redraw entire window and update button state */
 	update_nav_buttons();
@@ -910,6 +1021,12 @@ handle_download_completed(void)
 				FSDelete(g_gopher.dl_filename,
 				    g_gopher.dl_vrefnum);
 		}
+#ifdef GEOMYS_SMOLNET
+		if (dl_cut_short)
+			show_error_alert("The download failed: the "
+			    "connection broke before the end.");
+		else
+#endif
 		show_error_alert(
 		    "Error writing file. "
 		    "The disk may be full.");
@@ -972,6 +1089,12 @@ handle_image_completed(void)
 				FSDelete(g_gopher.dl_filename,
 				    g_gopher.dl_vrefnum);
 		}
+#ifdef GEOMYS_SMOLNET
+		if (dl_cut_short)
+			show_error_alert("The download failed: the "
+			    "connection broke before the end.");
+		else
+#endif
 		show_error_alert(
 		    "Error writing file. "
 		    "The disk may be full.");
@@ -1046,17 +1169,44 @@ handle_image_completed(void)
 static void
 handle_page_loaded(void)
 {
-	char uri[300];
+	char uri[GOPHER_URI_SIZE];
 	GrafPtr save;
+
+#ifdef GEOMYS_SMOLNET
+	Boolean smol_error = false;
+
+	loadanim_stop(g_window);
+#endif
 
 #ifdef GEOMYS_DOWNLOAD
 	if (g_gopher.page_type == PAGE_DOWNLOAD) {
+#ifdef GEOMYS_SMOLNET
+		dl_cut_short = g_gopher.smol && g_gopher.smol->is_error;
+		smol_end(&g_gopher);
+#endif
 		handle_download_completed();
 		return;
 	}
 	if (g_gopher.page_type == PAGE_IMAGE) {
+#ifdef GEOMYS_SMOLNET
+		dl_cut_short = g_gopher.smol && g_gopher.smol->is_error;
+		smol_end(&g_gopher);
+#endif
 		handle_image_completed();
 		return;
+	}
+#endif
+
+#ifdef GEOMYS_SMOLNET
+	if (g_gopher.smol) {
+		char title[80];
+
+		/* The page may have moved, and has a title of its own */
+		smol_to_mac(g_gopher.smol->title, title, sizeof(title));
+		history_update_current(g_gopher.cur_host,
+		    (short)g_gopher.cur_port, g_gopher.cur_type,
+		    g_gopher.cur_selector, title);
+		smol_error = g_gopher.smol->is_error;
 	}
 #endif
 
@@ -1071,6 +1221,16 @@ handle_page_loaded(void)
 	    g_gopher.cur_type, g_gopher.cur_selector);
 	browser_set_url(uri);
 
+#ifdef GEOMYS_SMOLNET
+	if (g_gopher.smol) {
+		browser_set_status(g_gopher.smol->say);
+		smol_end(&g_gopher);
+#ifdef GEOMYS_PRINT
+		if (smol_error)
+			g_print_after_load = false;
+#endif
+	} else
+#endif
 	if (g_gopher.conn.timed_out) {
 		browser_set_status("Connection timed out");
 		g_gopher.conn.timed_out = false;
@@ -1136,6 +1296,9 @@ handle_page_loaded(void)
 
 	/* Cache the loaded page */
 #ifdef GEOMYS_CACHE
+#ifdef GEOMYS_SMOLNET
+	if (!smol_error)        /* Back should try such a page again */
+#endif
 	cache_store(active_session->id,
 	    history_current_index(), &g_gopher);
 #endif
@@ -1183,6 +1346,295 @@ handle_page_loaded(void)
 #endif
 }
 
+#ifdef GEOMYS_SMOLNET
+/* Put the address of the page on screen back in the address bar */
+static void
+show_page_url(void)
+{
+	static char uri[GOPHER_URI_SIZE];
+
+	uri[0] = '\0';
+	if (g_gopher.cur_host[0])
+		gopher_build_uri(uri, sizeof(uri),
+		    g_gopher.cur_host, g_gopher.cur_port,
+		    g_gopher.cur_type, g_gopher.cur_selector);
+	browser_set_url(uri);
+}
+
+static void
+show_status_now(const char *msg)
+{
+	GrafPtr save;
+
+	browser_set_status(msg);
+	GetPort(&save);
+	SetPort(g_window);
+	browser_draw_status(g_window);
+	SetPort(save);
+}
+
+/* After a dialog: draw in our window again, and all of it */
+static void
+back_to_window(void)
+{
+	SetPort(g_window);
+	browser_activate(true);
+	InvalRect(&g_window->portRect);
+}
+
+/*
+ * smol_give_up - Drop a load that brought no page, and show the page
+ * from before again.
+ */
+static void
+smol_give_up(const char *status)
+{
+	const HistoryEntry *he;
+	GrafPtr save;
+
+	if (g_gopher.smol->moved) {
+		/* Back or Forward already left the old page's entry */
+		smol_fail(&g_gopher, status, 0L);
+		handle_page_loaded();
+		return;
+	}
+	loadanim_stop(g_window);
+	conn_close(&g_gopher.conn);
+	g_gopher.receiving = false;
+	if (g_gopher.smol->pushed)
+		history_drop_current();
+	smol_end(&g_gopher);
+
+	g_app_state = APP_STATE_IDLE;
+	g_pending_scroll = -1;
+#ifdef GEOMYS_PRINT
+	g_print_after_load = false;
+#endif
+	InitCursor();
+	restore_title_bar();
+	show_page_url();
+	browser_set_status(status);
+	update_nav_buttons();
+
+	GetPort(&save);
+	SetPort(g_window);
+	content_recalc_width(g_window);
+	content_update_scroll(g_window);
+	he = history_current();
+	if (he)
+		content_set_scroll_pos(he->scroll_pos);
+	content_mark_all_dirty();
+	content_draw(g_window);
+	browser_draw(g_window);
+	SetPort(save);
+}
+
+/* Go on loading at another address */
+static void
+smol_go_on(const SmolURL *url)
+{
+	static char uri[GOPHER_URI_SIZE];
+
+	if (!g_gopher.smol->secret) {
+		smol_build_uri(uri, sizeof(uri), url->host, url->port,
+		    url->type, url->selector);
+		browser_set_url(uri);
+	}
+	snprintf(uri, sizeof(uri), "Loading %.50s\311", url->host);
+	show_status_now(uri);
+	SetCursor(*GetCursor(watchCursor));
+	smol_restart(&g_gopher, url);
+}
+
+#ifdef GEOMYS_DOWNLOAD
+/* The reply is a file: ask where to put it, then let it flow there */
+static void
+smol_save(SmolFetch *f)
+{
+	GopherItem *item = (GopherItem *)NewPtrClear(sizeof(GopherItem));
+	Boolean ok;
+	char kind = GOPHER_BINARY;
+
+	if (!item) {
+		smol_give_up("Not enough memory");
+		return;
+	}
+	smol_file_name(f->url.selector, item->selector,
+	    sizeof(item->selector));
+	if (f->kind == SMOL_BODY_IMAGE) {
+		short n = strlen(item->selector);
+
+		kind = GOPHER_IMAGE;
+		if (n > 4 && strcmp(item->selector + n - 4, ".gif") == 0)
+			kind = GOPHER_GIF;
+		else if (n > 4 && strcmp(item->selector + n - 4,
+		    ".png") == 0)
+			kind = GOPHER_PNG;
+	}
+	item->type = kind;
+	loadanim_stop(g_window);
+	InitCursor();
+	ok = smol_open_save_file(item);
+	DisposePtr((Ptr)item);
+	if (!ok) {
+		smol_give_up("Not saved");
+		return;
+	}
+
+	/* From here on it is like any Geomys download, which leaves the
+	 * page underneath and its history entry alone */
+	if (f->pushed) {
+		history_drop_current();
+		f->pushed = false;
+	}
+	g_gopher.dl_prev_page = f->prev_page;
+	strcpy(g_gopher.dl_prev_selector, g_gopher.cur_selector);
+	g_gopher.page_type = f->kind == SMOL_BODY_IMAGE ?
+	    PAGE_IMAGE : PAGE_DOWNLOAD;
+	g_gopher.img_header_len = 0;
+	g_gopher.img_sniffed = false;
+	smol_begin_file(&g_gopher);
+	show_status_now("Downloading\311");
+}
+#endif
+
+/* Answer what a page load asked */
+static void
+smol_answer(SmolFetch *f)
+{
+	static char text[256];
+	static char uri[GOPHER_URI_SIZE];
+	static SmolURL url;
+	short n;
+
+	browser_activate(false);
+	switch (f->ask) {
+	case SMOL_ASK_INPUT:
+		n = smol_ask_text(f->meta, f->secret, text, sizeof(text));
+		back_to_window();
+		if (n < 0) {
+			smol_give_up("Cancelled");
+			break;
+		}
+		url = f->url;
+		if (!smol_set_query(url.selector, sizeof(url.selector),
+		    text, n)) {
+			show_error_alert("That text is too long for this "
+			    "page. Try a shorter one.");
+			break;          /* ask is still set: ask again */
+		}
+		memset(text, 0, sizeof(text));
+		smol_go_on(&url);
+		break;
+	case SMOL_ASK_REDIRECT:
+		url = f->next;
+		smol_build_uri(uri, sizeof(uri), url.host, url.port,
+		    url.type, url.selector);
+		n = smol_ask_moved(uri);
+		back_to_window();
+		if (!n) {
+			smol_give_up("Cancelled");
+			break;
+		}
+		if (smol_is_type(url.type)) {
+			smol_go_on(&url);
+			break;
+		}
+		smol_give_up("");
+		do_navigate_url(uri);
+		break;
+	case SMOL_ASK_WEB:
+		strncpy(uri, f->meta, sizeof(uri) - 1);
+		back_to_window();
+		smol_give_up("This page is on the web");
+		do_html_url_dialog(uri, uri);
+		break;
+#ifdef GEOMYS_DOWNLOAD
+	case SMOL_ASK_SAVE:
+		smol_save(f);
+		back_to_window();
+		break;
+#endif
+#ifdef GEOMYS_GEMINI
+	case SMOL_ASK_CERT:
+		loadanim_stop(g_window);
+		n = smol_ask_trust(f->url.host);
+		back_to_window();
+		if (!n) {
+			smol_give_up("Cancelled: certificate not trusted");
+			break;
+		}
+		f->cert_unsaved = (tofu_trust(f->url.host, f->url.port,
+		    stls_cert_sha256(f->tls)) != TOFU_SAME);
+		f->cert_ok = true;
+		f->ask = SMOL_ASK_NONE;
+		break;
+#endif
+	}
+	/* The time a dialog was up is not the server's */
+	if (g_gopher.conn.state == CONN_STATE_RECEIVING)
+		g_gopher.conn.start_tick = TickCount();
+}
+
+/*
+ * smol_attend - Look after a Gemini, Finger, Spartan or Nex load: show
+ * its progress and answer its questions. True if the caller is done for
+ * now. A question waits until its window is in front.
+ */
+static Boolean
+smol_attend(void)
+{
+	SmolFetch *f = g_gopher.smol;
+
+	if (f->cancelled) {
+		do_cancel_loading();
+		return true;
+	}
+	if (f->say_new && g_gopher.receiving) {
+		f->say_new = false;
+		show_status_now(f->say);
+	}
+	if (!f->ask)
+		return false;
+	if (g_suspended || FrontWindow() != g_window)
+		return true;
+	smol_answer(f);
+	/* Failed on the way? Then handle_page_loaded has its error page */
+	return !g_gopher.smol || g_gopher.receiving;
+}
+
+void
+do_smol_prompt(const GopherItem *item)
+{
+	static char text[256];
+	static char uri[GOPHER_URI_SIZE];
+	static SmolURL url;
+	static char title[100];
+	short n;
+
+	/* The item goes away with its page: copy first */
+	url.type = SMOL_SPARTAN;
+	url.port = item->port;
+	strcpy(url.host, item->host);
+	strcpy(url.selector, item->selector);
+	smol_to_mac(item->display, title, sizeof(title));
+
+	browser_activate(false);
+	n = smol_ask_text(item->display, false, text, sizeof(text));
+	back_to_window();
+	if (n < 0)
+		return;
+	if (!smol_set_query(url.selector, sizeof(url.selector), text, n)) {
+		show_error_alert("That text is too long for this page. "
+		    "Try a shorter one.");
+		return;
+	}
+	smol_build_uri(uri, sizeof(uri), url.host, url.port, url.type,
+	    url.selector);
+	do_navigate_url_titled(uri, title);
+}
+#endif /* GEOMYS_SMOLNET */
+
 static void
 main_event_loop(void)
 {
@@ -1214,6 +1666,9 @@ main_event_loop(void)
 		}
 
 		WaitNextEvent(everyEvent, &event, wait_ticks, 0L);
+#ifdef GEOMYS_GEMINI
+		entropy_event(&event);
+#endif
 #ifdef GEOMYS_TALKIP
 		talkip_idle();	/* talkip runs in the app: process datagrams, run timers */
 #endif
@@ -1226,6 +1681,9 @@ main_event_loop(void)
 			poll_all_sessions();
 #else
 			poll_active_session();
+#endif
+#ifdef GEOMYS_SMOLNET
+			tick_animations();
 #endif
 
 			/* Address bar cursor blink + content cursor update */
@@ -1497,6 +1955,17 @@ do_cancel_loading(void)
 	    !g_gopher.receiving)
 		return;
 
+#ifdef GEOMYS_SMOLNET
+	loadanim_stop(g_window);
+	if (g_gopher.smol) {
+		if (!g_gopher.smol->committed) {
+			smol_give_up("Stopped");
+			return;
+		}
+		smol_end(&g_gopher);
+	}
+#endif
+
 	conn_close(&g_gopher.conn);
 	g_gopher.receiving = false;
 
@@ -1536,6 +2005,9 @@ do_cancel_loading(void)
 		g_gopher.cur_selector[
 		    sizeof(g_gopher.cur_selector) - 1] = '\0';
 		restore_title_bar();
+#ifdef GEOMYS_SMOLNET
+		show_page_url();
+#endif
 	} else
 #endif
 	if (g_gopher.page_type == PAGE_DIRECTORY) {
@@ -1553,6 +2025,9 @@ do_cancel_loading(void)
 	g_print_after_load = false;
 #endif
 	InitCursor();
+#ifdef GEOMYS_SMOLNET
+	restore_title_bar();    /* it said "Loading" */
+#endif
 	browser_set_status(status);
 	update_nav_buttons();
 
@@ -1628,7 +2103,7 @@ handle_key_down(EventRecord *event)
 	/* Return/Enter in address bar — navigate */
 	if ((key == '\r' || key == '\n' || key == 0x03) &&
 	    browser_get_focus() == FOCUS_ADDR_BAR) {
-		char url[300];
+		char url[GOPHER_URI_SIZE];
 
 		browser_get_url(url, sizeof(url));
 		if (url[0])
@@ -1785,15 +2260,21 @@ do_open_location_dialog(void)
 
 	setup_default_button_outline(dlg, 5);
 
+#ifdef GEOMYS_SMOLNET
+	/* Select it all: any protocol can be typed over it, and a bare
+	 * host still means gopher */
+	SelectDialogItemText(dlg, 4, 0, 32767);
+#else
 	/* Select text after "gopher://" prefix for easy typing */
 	SelectDialogItemText(dlg, 4, 9, 9);
+#endif
 
 	do {
 		ModalDialog((ModalFilterUPP)std_dlg_filter, &item);
 	} while (item != 1 && item != 2);
 
 	if (item == 1) {
-		char url[300];
+		char url[GOPHER_URI_SIZE];
 
 		GetDialogItem(dlg, 4, &item_type, &item_h,
 		    &item_rect);
@@ -1831,7 +2312,14 @@ do_navigate_url_titled(const char *url, const char *title)
 	short port;
 	char type;
 	char selector[256];
-	char uri[300];
+	char uri[GOPHER_URI_SIZE];
+	char title_copy[80];
+
+	/* title may be an item's, which goes away with the old page */
+	title_copy[0] = '\0';
+	if (title)
+		strncpy(title_copy, title, sizeof(title_copy) - 1);
+	title_copy[sizeof(title_copy) - 1] = '\0';
 
 	if (!gopher_parse_uri(url, host, sizeof(host),
 	    &port, &type, selector, sizeof(selector))) {
@@ -1840,6 +2328,16 @@ do_navigate_url_titled(const char *url, const char *title)
 		 * and silently print the next manually-loaded page. */
 #ifdef GEOMYS_PRINT
 		g_print_after_load = false;
+#endif
+#ifdef GEOMYS_SMOLNET
+		if (active_session && is_web_url(url)) {
+			do_html_url_dialog(url, url);
+			if (g_app_state == APP_STATE_IDLE)
+				show_page_url();
+		}
+		else
+			show_error_alert("That address isn't one Geomys+ "
+			    "can open. Check it for typos.");
 #endif
 		return;
 	}
@@ -1881,7 +2379,7 @@ do_navigate_url_titled(const char *url, const char *title)
 	}
 
 	SetCursor(*GetCursor(watchCursor));
-	if (!gopher_navigate(&g_gopher, host, port, type, selector)) {
+	if (!start_load(host, port, type, selector)) {
 		GrafPtr save;
 
 		InitCursor();
@@ -1913,8 +2411,12 @@ do_navigate_url_titled(const char *url, const char *title)
 		    history_current_index() + 1);
 #endif
 		history_push(host, port, type, selector,
-		    (title && title[0]) ? title : host,
+		    title_copy[0] ? title_copy : host,
 		    0L);
+#ifdef GEOMYS_SMOLNET
+		if (g_gopher.smol)
+			g_gopher.smol->pushed = true;
+#endif
 		update_nav_buttons();
 		/* Content area was already blanked by EraseRect
 		 * before gopher_navigate(). The idle loop will
@@ -1958,7 +2460,7 @@ do_refresh(void)
 	    g_gopher.cur_host);
 	SetCursor(*GetCursor(watchCursor));
 
-	if (!gopher_navigate(&g_gopher,
+	if (!start_load(
 	    g_gopher.cur_host, g_gopher.cur_port,
 	    g_gopher.cur_type, g_gopher.cur_selector)) {
 		GrafPtr save;
@@ -1984,7 +2486,7 @@ do_refresh(void)
 
 /*
  * restore_title_bar - Restore window title from current history entry.
- * Shows title if available, falls back to host, then "Geomys".
+ * Shows title if available, falls back to host, then "Geomys+".
  */
 static void
 restore_title_bar(void)
@@ -1997,7 +2499,7 @@ restore_title_bar(void)
 	else if (he)
 		set_wtitlef(g_window, "%s", he->host);
 	else
-		set_wtitlef(g_window, "Geomys");
+		set_wtitlef(g_window, "Geomys+");
 }
 
 /*
@@ -2101,7 +2603,7 @@ do_search_dialog(const char *title, const char *host,
 
 		if (query[0]) {
 			char search_title[100];
-			char uri[300];
+			char uri[GOPHER_URI_SIZE];
 
 			/* Append query to selector with tab */
 			snprintf(full_sel, sizeof(full_sel),
@@ -2139,7 +2641,7 @@ do_search_dialog(const char *title, const char *host,
 			}
 
 			SetCursor(*GetCursor(watchCursor));
-			if (gopher_navigate(&g_gopher, host, port,
+			if (start_load(host, port,
 			    GOPHER_DIRECTORY, full_sel)) {
 				GrafPtr save;
 
@@ -2245,7 +2747,7 @@ do_cso_dialog(const char *title, const char *host,
 
 		if (query[0]) {
 			char cso_title[100];
-			char uri[300];
+			char uri[GOPHER_URI_SIZE];
 
 			/* Build CSO command as selector */
 			snprintf(full_sel, sizeof(full_sel),
@@ -2276,7 +2778,7 @@ do_cso_dialog(const char *title, const char *host,
 			}
 
 			SetCursor(*GetCursor(watchCursor));
-			if (gopher_navigate(&g_gopher, host, port,
+			if (start_load(host, port,
 			    GOPHER_CSO, full_sel)) {
 				GrafPtr save;
 
@@ -2422,29 +2924,29 @@ do_type_message(char type, const char *display,
 	case GOPHER_DOC:
 		snprintf(msg, sizeof(msg),
 		    "File downloading is not supported "
-		    "in this version of Geomys.");
+		    "in this edition of Geomys+.");
 		break;
 	case GOPHER_GIF:
 	case GOPHER_IMAGE:
 	case GOPHER_PNG:
 		snprintf(msg, sizeof(msg),
 		    "Image display is not supported "
-		    "in this version of Geomys.");
+		    "in this edition of Geomys+.");
 		break;
 	case GOPHER_RTF:
 		snprintf(msg, sizeof(msg),
 		    "RTF document display is not supported "
-		    "in this version of Geomys.");
+		    "in this edition of Geomys+.");
 		break;
 	case GOPHER_SOUND:
 		snprintf(msg, sizeof(msg),
 		    "Sound playback is not supported "
-		    "in this version of Geomys.");
+		    "in this edition of Geomys+.");
 		break;
 	default:
 		snprintf(msg, sizeof(msg),
 		    "This item type is not supported "
-		    "in this version of Geomys.");
+		    "in this edition of Geomys+.");
 		break;
 	}
 
@@ -2739,12 +3241,21 @@ update_nav_buttons(void)
 void
 navigate_history_entry(const HistoryEntry *e, short direction)
 {
-	char uri[300];
+	char uri[GOPHER_URI_SIZE];
 
 	if (!e)
 		return;
 
 #ifdef GEOMYS_CACHE
+#ifdef GEOMYS_SMOLNET
+	/* A load still waiting for its reply holds the old page */
+	if (g_gopher.smol) {
+		conn_close(&g_gopher.conn);
+		g_gopher.receiving = false;
+		smol_end(&g_gopher);
+	}
+#endif
+
 	/* Try cache first for instant back/forward */
 	if (cache_retrieve(active_session->id,
 	    history_current_index(), &g_gopher)) {
@@ -2755,6 +3266,9 @@ navigate_history_entry(const HistoryEntry *e, short direction)
 		 * restored cached page */
 		if (g_gopher.conn.state != CONN_STATE_IDLE)
 			conn_close(&g_gopher.conn);
+#ifdef GEOMYS_SMOLNET
+		loadanim_stop(g_window);
+#endif
 		/* conn_close leaves receiving set; with the state now
 		 * IDLE, gopher_idle matches no branch and never clears
 		 * it, so the event loop would pin wait_ticks=1 and
@@ -2851,7 +3365,7 @@ navigate_history_entry(const HistoryEntry *e, short direction)
 		}
 
 		SetCursor(*GetCursor(watchCursor));
-		if (!gopher_navigate(&g_gopher, e->host, e->port,
+		if (!start_load(e->host, e->port,
 		    nav_type, sel)) {
 		GrafPtr save;
 
@@ -2877,6 +3391,10 @@ navigate_history_entry(const HistoryEntry *e, short direction)
 		SetPort(save);
 		} else {
 		/* Idle loop handles progressive draw */
+#ifdef GEOMYS_SMOLNET
+		if (g_gopher.smol)
+			g_gopher.smol->moved = true;
+#endif
 		}
 	}
 
@@ -2961,7 +3479,7 @@ do_home_page_dialog(void)
 
 	/* Disable "Use Current Page" if no page loaded */
 	{
-		char cur_url[300];
+		char cur_url[GOPHER_URI_SIZE];
 		browser_get_url(cur_url, sizeof(cur_url));
 		if (cur_url[0] == '\0') {
 			GetDialogItem(dlg, 7, &item_type, &item_h,
@@ -2985,7 +3503,7 @@ do_home_page_dialog(void)
 
 		/* Use Current Page button */
 		if (item == 7) {
-			char cur_url[300];
+			char cur_url[GOPHER_URI_SIZE];
 			Str255 purl;
 
 			browser_get_url(cur_url, sizeof(cur_url));
@@ -3440,6 +3958,9 @@ handle_update(EventRecord *event)
 			SetClip(save_clip);
 			DisposeRgn(save_clip);
 		}
+#ifdef GEOMYS_SMOLNET
+		loadanim_draw(win);
+#endif
 
 #if GEOMYS_MAX_WINDOWS > 1
 		if (s != orig && orig)

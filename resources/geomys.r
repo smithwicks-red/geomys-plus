@@ -24,7 +24,7 @@ resource 'MBAR' (128) {
 resource 'MENU' (128, "Apple") {
 	128, textMenuProc, allEnabled, enabled, apple,
 	{
-		"About Geomys\311", noIcon, noKey, noMark, plain
+		"About Geomys+\311", noIcon, noKey, noMark, plain
 	}
 };
 
@@ -182,18 +182,18 @@ resource 'MENU' (140, "Directory") {
 };
 
 /* About dialog — matches Flynn's layout with one extra description line */
-resource 'DLOG' (130, "About Geomys") {
+resource 'DLOG' (130, "About Geomys+") {
 	{70, 100, 240, 400},
 	dBoxProc,
 	invisible,
 	noGoAway,
 	0x0,
 	130,
-	"About Geomys",
+	"About Geomys+",
 	noAutoCenter
 };
 
-resource 'DITL' (130, "About Geomys") {
+resource 'DITL' (130, "About Geomys+") {
 	{
 		/* 1: OK button */
 		{138, 115, 158, 185},
@@ -205,7 +205,7 @@ resource 'DITL' (130, "About Geomys") {
 
 		/* 3: App name + version */
 		{10, 55, 30, 280},
-		StaticText { disabled, "Geomys 1.3.5" };
+		StaticText { disabled, "Geomys+ 1.4.0" };
 
 		/* 4: Machine type (set at runtime) */
 		{33, 55, 49, 280},
@@ -213,15 +213,15 @@ resource 'DITL' (130, "About Geomys") {
 
 		/* 5: Description */
 		{62, 15, 78, 290},
-		StaticText { disabled, "A Gopher browser for classic Macintosh" };
+		StaticText { disabled, "A small-internet browser for old Macs" };
 
 		/* 6: Copyright */
 		{84, 15, 100, 290},
-		StaticText { disabled, "\0xA9 2026 Micheal Waltz" };
+		StaticText { disabled, "From Geomys, \0xA9 2026 Micheal Waltz" };
 
 		/* 7: URL */
 		{102, 15, 118, 290},
-		StaticText { disabled, "https://github.com/ecliptik/geomys" };
+		StaticText { disabled, "github.com/smithwicks-red/geomys-plus" };
 
 		/* 8: Default button outline (UserItem) */
 		{134, 111, 162, 189},
@@ -368,7 +368,7 @@ resource 'DITL' (138, "HTML URL") {
 
 		/* 4: Description text */
 		{10, 15, 42, 385},
-		StaticText { disabled, "This link points to a web page outside of Gopher" };
+		StaticText { disabled, "Geomys+ can't open this link. A web browser may." };
 
 		/* 5: URL field (editable for Cmd-C copy) */
 		{50, 15, 66, 385},
@@ -1397,9 +1397,9 @@ data 'FREF' (129) {
 	$"7072 6566 0001 00"                                  /* pref... */
 };
 
-/* Bundle - associates creator 'GEOM' with icons and file refs */
+/* Bundle - associates creator 'GEO+' with icons and file refs */
 data 'BNDL' (128) {
-	$"4745 4F4D"                                          /* GEOM */
+	$"4745 4F2B"                                          /* GEO+ */
 	$"0000"                                               /* owner ID */
 	$"0001"                                               /* 2 types */
 	$"4652 4546"                                          /* FREF */
@@ -1413,23 +1413,23 @@ data 'BNDL' (128) {
 };
 
 /* Application signature string */
-data 'GEOM' (0, "Owner resource") {
+data 'GEO+' (0, "Owner resource") {
 	$"19"                                                 /* Pascal string length */
-	"Geomys - Gopher Browser"
+	"Geomys+ small web browser"
 };
 
 /* AppleScript terminology — defines scriptable vocabulary.
- * Suite 'GEOM' with events: navigate (GURL), get URL (gURL). */
-data 'aete' (0, "Geomys Scripting") {
+ * Suite 'GEO+' with events: navigate (GURL), get URL (gURL). */
+data 'aete' (0, "Geomys+ Scripting") {
 	/* Header: version 1.0, English, Roman, 1 suite */
 	$"0100 0000 0000 0001"
 
-	/* Suite name: "Geomys Suite" (padded) */
-	$"0C" "Geomys Suite" $"00"
+	/* Suite name: "Geomys+ Suite" (length byte makes it even) */
+	$"0D" "Geomys+ Suite"
 	/* Suite description */
-	$"13" "Commands for Geomys"
+	$"14" "Commands for Geomys+" $"00"
 	/* Suite ID, level, version */
-	$"4745 4F4D"                   /* GEOM */
+	$"4745 4F2B"                   /* GEO+ */
 	$"0001 0001"                   /* level 1, version 1 */
 
 	/* 2 events */
@@ -1438,7 +1438,7 @@ data 'aete' (0, "Geomys Scripting") {
 	/* Event 1: navigate — navigate to a gopher:// URL */
 	$"08" "navigate" $"00"         /* name (padded) */
 	$"11" "Navigate to a URL"      /* description */
-	$"4745 4F4D"                   /* class: GEOM */
+	$"4745 4F2B"                   /* class: GEO+ */
 	$"4755 524C"                   /* ID: GURL */
 	/* Reply: none */
 	$"6E75 6C6C"                   /* type: null */
@@ -1454,7 +1454,7 @@ data 'aete' (0, "Geomys Scripting") {
 	/* Event 2: get URL — return current page URL */
 	$"07" "get URL"                /* name */
 	$"14" "Get current page URL" $"00"  /* description (padded) */
-	$"4745 4F4D"                   /* class: GEOM */
+	$"4745 4F2B"                   /* class: GEO+ */
 	$"6755 524C"                   /* ID: gURL */
 	/* Reply: URL text */
 	$"5445 5854"                   /* type: TEXT */
@@ -1888,13 +1888,13 @@ data 'cicn' (275, "Refresh") {
 
 /* Version resource — shown in Finder Get Info (System 7) */
 resource 'vers' (1) {
-	0x01, 0x10, release, 0x00, verUS,
-	"1.3.5",
-	"Geomys 1.3.5 \0xA9 2025\0x962026"
+	0x01, 0x40, release, 0x00, verUS,
+	"1.4.0",
+	"Geomys+ 1.4.0, from Geomys \0xA9 2026 Micheal Waltz"
 };
 
 resource 'vers' (2) {
-	0x01, 0x10, release, 0x00, verUS,
-	"1.3.5",
-	"Gopher browser for classic Macintosh"
+	0x01, 0x40, release, 0x00, verUS,
+	"1.4.0",
+	"Small-internet browser for classic Macs"
 };

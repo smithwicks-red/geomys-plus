@@ -1,12 +1,30 @@
-# Geomys
+# Geomys+
 
-Geomys is a [Gopher](https://en.wikipedia.org/wiki/Gopher_(protocol)) browser for classic 68000 Macintosh computers. It supports monochrome and 256 colors, System 6 and 7, multi-window browsing, themes, favorites, Gopher+ protocol, file downloads, and keyboard navigation.
+Geomys+ is a browser for the small internet on classic Macintosh computers: [Gopher](https://en.wikipedia.org/wiki/Gopher_(protocol)), [Gemini](https://geminiprotocol.net/), Finger, [Spartan](https://github.com/michael-lazar/spartan) and [Nex](https://nex.nightfall.city/). It is one 68k application for System 6 through Mac OS 9, on anything from a Macintosh Plus to a Power Macintosh.
 
-This project was 100% built agentically using [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
+It is a fork of [Geomys](https://github.com/ecliptik/geomys) by Micheal Waltz (ecliptik), who wrote the Gopher browser underneath: the windows, themes, favorites, Gopher+, downloads and everything else that makes it pleasant. Please see his project for the original.
+
+This fork is built by AI: its code and documents are written with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), directed and tested by smithwicks-red. The original was built the same way.
 
 <p align="center">
-<a href="https://ecliptik.github.io/geomys/">Website</a> · <a href="#download">Download</a> · <a href="#features">Features</a> · <a href="#keyboard-shortcuts">Keyboard Shortcuts</a> · <a href="#themes">Themes</a> · <a href="#building">Building</a> · <a href="#testing">Testing</a> · <a href="#acknowledgments">Acknowledgments</a> · <a href="#license">License</a>
+<a href="#protocols">Protocols</a> · <a href="#download">Download</a> · <a href="#features">Features</a> · <a href="#keyboard-shortcuts">Keyboard Shortcuts</a> · <a href="#themes">Themes</a> · <a href="#building">Building</a> · <a href="#testing">Testing</a> · <a href="#acknowledgments">Acknowledgments</a> · <a href="#license">License</a>
 </p>
+
+## Protocols
+
+| Protocol | Try | Notes |
+|----------|-----|-------|
+| Gopher | `gopher://sdf.org` | All of Geomys, Gopher+ included. A bare host name means Gopher. |
+| Gemini | `gemini://geminiprotocol.net/` | TLS 1.3 and 1.2 built in, no extensions to install |
+| Finger | `finger://happynetbox.com/random` | `user@host` works too |
+| Spartan | `spartan://mozz.us/` | Prompt links ask for text |
+| Nex | `nex://nightfall.city/` | |
+
+Links between them just work, also from a Gopher menu's `URL:` items. Web links go to your web browser. While a page loads, a small ASCII picture keeps you company: a gopher digging, a Gemini capsule flying by, a pointing hand.
+
+**Gemini and trust.** Gemini sites mostly sign their own certificates. As the protocol suggests, Geomys+ remembers the first certificate a site shows and asks you if it ever changes, before sending anything. It does not check certificate authorities or dates, and it does not support client certificates yet. The random numbers behind the encryption come from mouse movement, timing and a saved seed, which is modest by modern standards: good enough to keep a reading habit private from someone watching the network, not for secrets that matter. The first contact with a site takes a while on a slow Mac.
+
+The pictures below are from Geomys, which looks the same.
 
 ### System 6
 
@@ -28,27 +46,31 @@ This project was 100% built agentically using [Claude Code](https://docs.anthrop
 
 ## Download
 
-Pre-built binaries are available on the [Releases](https://github.com/ecliptik/geomys/releases) page and [Macintosh Garden](https://macintoshgarden.org/apps/geomys):
+Disk images and archives are on the [Releases](https://github.com/smithwicks-red/geomys-plus/releases) page once a version is published. Until then, [build it](#building).
 
-| Edition | Description | Memory | Download |
-|---------|-------------|--------|----------|
-| **Geomys** | All features - 3 windows, 256-color themes, Gopher+ | ~2560KB | [.dsk](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-1.3.5.dsk) · [.hqx](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-1.3.5.hqx) · [.sit](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-1.3.5.sit) |
-| **Geomys Lite** | Core browsing - 2 windows, favorites, monochrome | ~1024KB | [.dsk](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-Lite-1.3.5.dsk) · [.hqx](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-Lite-1.3.5.hqx) · [.sit](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-Lite-1.3.5.sit) |
-| **Geomys Minimal** | Only essentials - 1 window, smallest footprint | ~512KB | [.dsk](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-Minimal-1.3.5.dsk) · [.hqx](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-Minimal-1.3.5.hqx) · [.sit](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-Minimal-1.3.5.sit) |
-| **Geomys 512Ke** | Minimal over LocalTalk with [talkip](https://github.com/ecliptik/talkip) - no MacTCP or INIT | 512K Mac | [.dsk](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-512Ke-1.3.5.dsk) · [.hqx](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-512Ke-1.3.5.hqx) · [.sit](https://github.com/ecliptik/geomys/releases/download/v1.3.5/Geomys-512Ke-1.3.5.sit) |
+| Edition | Protocols | Description | Memory |
+|---------|-----------|-------------|--------|
+| **Geomys+** | All five | 3 windows, 256-color themes, Gopher+, downloads | ~3584KB |
+| **Geomys+ Lite** | All but Gemini | 2 windows, favorites, monochrome | ~1280KB |
+| **Geomys+ Minimal** | Gopher | 1 window, smallest footprint | ~512KB |
+| **Geomys+ 512Ke** | Gopher | Minimal over LocalTalk with [talkip](https://github.com/ecliptik/talkip), no MacTCP | 512K Mac |
 
-Each edition is available as `.dsk` (800K floppy image), `.hqx` (BinHex archive), or `.sit` (StuffIt 1.5.1 archive). See [docs/BUILD.md](docs/BUILD.md) for custom builds.
+Geomys+ keeps its own preferences and has its own creator code, so it can live next to Geomys.
 
 ## Requirements
 
 - Macintosh Plus or later (68000 CPU, 1 MB RAM minimum with the minimal build; 2 MB recommended)
 - System 6.0.8 or System 7 with MacTCP
 - Macintosh 512Ke: the Geomys 512Ke edition on System 6.0.8, over LocalTalk to a MacIP gateway (see below)
+- Gemini needs the full edition and at least 2.2 MB of free memory (3.5 MB is better); a 68030 or a Power Macintosh is recommended
+- On a Power Macintosh it runs in the built-in 68k emulation and uses Open Transport's MacTCP support
 - 256-color themes require Mac II or later with Color QuickDraw
 
 ## Features
 
 **Protocol**
+- Gemini with redirects, input (hidden for sensitive input), headings, lists, quotes and preformatted text
+- Finger, Spartan (with data upload) and Nex
 - [RFC 1436](https://datatracker.ietf.org/doc/html/rfc1436) / [RFC 4266](https://datatracker.ietf.org/doc/html/rfc4266) - all 19 Gopher item types with [Gopher+](https://en.wikipedia.org/wiki/Gopher%2B) support
 - Binary file downloads with progress dialog
 - HTML rendering, CSO/ph queries, search dialogs, telnet handoff
@@ -99,11 +121,11 @@ Each edition is available as `.dsk` (800K floppy image), `.hqx` (BinHex archive)
 | Select link | Up/Down (content) | Navigate links with keyboard |
 | Follow link | Return | Open selected link |
 | Cycle focus | Tab | Switch between address bar and content |
-| Quit | Cmd+Q | Quit Geomys |
+| Quit | Cmd+Q | Quit Geomys+ |
 
 ## Themes
 
-Geomys ships with 14 built-in themes selectable from Options > Theme. Each window can have its own theme - changing the theme applies only to the active window, and new windows inherit the active window's theme.
+Geomys+ ships with 14 built-in themes selectable from Options > Theme. Each window can have its own theme - changing the theme applies only to the active window, and new windows inherit the active window's theme.
 
 | Theme | Type | Description |
 |-------|------|-------------|
@@ -133,17 +155,17 @@ mkdir Retro68-build && cd Retro68-build
 bash ../Retro68/build-toolchain.bash --no-ppc --no-carbon --prefix=$(pwd)/toolchain
 ```
 
-Then build Geomys:
+Then build Geomys+:
 
 ```bash
 ./scripts/build.sh
 ```
 
-### Macintosh 512Ke without MacTCP: Geomys 512Ke on talkip
+### Macintosh 512Ke without MacTCP: Geomys+ 512Ke on talkip
 
 MacTCP doesn't fit in a 512K Mac alongside System 6 and AppleShare. [talkip](https://github.com/ecliptik/talkip) is
 a small TCP/IP stack for LocalTalk Macs (MacIP to a gateway such as netatalk's `macipgw`) with the same `_TCP*`/`_UDP*`
-API as Geomys's `tcp.c`. The **Geomys 512Ke** edition in [Download](#download) is the Minimal build linked against
+API as Geomys's `tcp.c`. The **Geomys+ 512Ke** edition is the Minimal build linked against
 talkip: it runs over LocalTalk with no MacTCP or INIT.
 
 To build it yourself, clone talkip next to this repository (or pass `--talkip-dir <path>`), then:
@@ -152,17 +174,17 @@ To build it yourself, clone talkip next to this repository (or pass `--talkip-di
 ./scripts/build.sh --preset 512ke
 ```
 
-Alternatively, install talkip's TalkIP Driver INIT ([talkip releases](https://github.com/ecliptik/talkip/releases)) and run Geomys Minimal, the MacTCP edition sized for a 512K Mac.
+Alternatively, install talkip's TalkIP Driver INIT ([talkip releases](https://github.com/ecliptik/talkip/releases)) and run Geomys+ Minimal, the MacTCP edition sized for a 512K Mac.
 
 ### Build Presets
 
-Geomys supports fully customizable builds. Four presets cover common configurations:
+Geomys+ supports fully customizable builds. Four presets cover common configurations:
 
 | Preset | Windows | Features | Memory |
 |--------|---------|----------|--------|
-| `full` | 3 | all features | ~2560KB |
-| `lite` | 2 | core browsing | ~1024KB |
-| `minimal` | 1 | only essentials | ~512KB |
+| `full` | 3 | all features | ~3584KB |
+| `lite` | 2 | core browsing, no Gemini | ~1280KB |
+| `minimal` | 1 | only essentials, Gopher only | ~512KB |
 | `512ke` | 1 | minimal on talkip (LocalTalk, no MacTCP) | 512K Mac |
 
 The default build uses the **full** preset. Select a preset with `--preset`:
@@ -187,21 +209,31 @@ On System 7 with MultiFinder, Geomys requests a memory partition via the SIZE re
 
 | Preset | Preferred | Minimum |
 |--------|-----------|---------|
-| Full | 2560KB | 1536KB |
-| Lite | 1024KB | 768KB |
+| Full | 3584KB | 2176KB |
+| Lite | 1280KB | 896KB |
 | Minimal | 512KB | 256KB |
 
-Large Gopher directories (1000+ items) use significant memory (~300KB per directory). With multiple windows open, the second and third windows may show fewer items if heap space runs low. This is normal on a 4MB Mac.
+Large Gopher directories (1000+ items) use significant memory (~430KB per directory). With multiple windows open, the second and third windows may show fewer items if heap space runs low. This is normal on a 4MB Mac.
 
 **To increase memory on machines with more RAM**: select the Geomys application in Finder, choose File > Get Info, and increase the "Application Memory Size" field. No rebuild required.
 
 ## Testing
+
+Host tests for the new protocols need only a C compiler, Python 3 and OpenSSL. They run the real page loader against local test servers:
+
+```bash
+./tests/smolnet/core/run_tests.sh
+```
+
+`tests/smolnet/servers.py` can also serve an emulator or a real Mac on your network. Upstream Geomys is tested with:
 
 - **System 6 (monochrome)**: [Snow](https://snowemu.com/) emulator (v1.3.1) with Mac Plus ROM and System 6.0.8 SCSI hard drive image. DaynaPORT SCSI/Link Ethernet emulation for MacTCP networking.
 - **System 7 (color)**: [Basilisk II](https://basilisk.cebix.net/) emulator with Macintosh IIci ROM and System 7.6.1. Color QuickDraw support for 256-color themes and multi-window testing.
 
 ## Acknowledgments
 
+- **[Geomys](https://github.com/ecliptik/geomys)** by Micheal Waltz, the browser this is a fork of. ISC license.
+- **[BearSSL](https://bearssl.org/)** by Thomas Pornin and **[macTLS](https://github.com/mplsllc/macTLS)**, the cryptography and TLS 1.3 behind Gemini. macTLS adapts [Certainly](https://github.com/minorbug/certainly) by Matt Baker. MIT license.
 - **[Claude Code](https://claude.ai/code)** by [Anthropic](https://www.anthropic.com/)
 - **[Retro68](https://github.com/autc04/Retro68)** by Wolfgang Thaller
 - **[Snow](https://snowemu.com/)** emulator
@@ -216,4 +248,4 @@ ISC License. See [LICENSE](LICENSE) for full details.
 
 ---
 
-> **Note:** Issues and pull requests are welcome on [GitHub](https://github.com/ecliptik/geomys).
+> **Note:** Issues and pull requests are welcome on [GitHub](https://github.com/smithwicks-red/geomys-plus). Please report problems with Geomys+ here, not to the author of Geomys.

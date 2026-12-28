@@ -44,10 +44,10 @@ Geomys supports build presets for different configurations. The default preset i
 
 | Preset | Windows | Memory | Description |
 |--------|---------|--------|-------------|
-| `full` | 3 | 2560 KB | All features enabled (default) |
-| `lite` | 2 | 1024 KB | Core browsing features, recommended for Mac Plus (`macplus` is an alias) |
+| `full` | 3 | 3584 KB | All features enabled (default) |
+| `lite` | 2 | 1280 KB | Core browsing features, no Gemini, recommended for Mac Plus (`macplus` is an alias) |
 | `minimal` | 1 | 512 KB | Bare-bones - smallest possible binary, single window |
-| `512ke` | 1 | 512 KB | `minimal` linked against [talkip](https://github.com/ecliptik/talkip) for a Macintosh 512Ke over LocalTalk (no MacTCP); output is `Geomys-512Ke-*` |
+| `512ke` | 1 | 512 KB | `minimal` linked against [talkip](https://github.com/ecliptik/talkip) for a Macintosh 512Ke over LocalTalk (no MacTCP); output is `GeomysPlus-512Ke-*` |
 
 Select a preset:
 
@@ -59,7 +59,7 @@ Select a preset:
 ./scripts/build.sh --preset 512ke     # needs talkip in ../talkip or --talkip-dir <path>
 ```
 
-`--talkip` links any preset against talkip instead of MacTCP; outside the `512ke` preset its artifacts get a `-TalkIP` suffix (e.g. `Geomys-Lite-TalkIP-*`) so they never overwrite the MacTCP editions. `release.sh` builds the 512Ke edition from a fresh clone of talkip pinned by `TALKIP_REF` (default `v0.1.0`; override with e.g. `TALKIP_REF=a2b8c84`).
+`--talkip` links any preset against talkip instead of MacTCP; outside the `512ke` preset its artifacts get a `-TalkIP` suffix (e.g. `GeomysPlus-Lite-TalkIP-*`) so they never overwrite the MacTCP editions. `release.sh` builds the 512Ke edition from a fresh clone of talkip pinned by `TALKIP_REF` (default `v0.1.0`; override with e.g. `TALKIP_REF=a2b8c84`).
 
 ## Feature Flags
 
@@ -83,6 +83,8 @@ The build system uses CMake feature flags to enable or disable components at com
 | `GEOMYS_CLIPBOARD` | Text selection and clipboard | ON | ON | ON | ON |
 | `GEOMYS_HTML` | HTML content stripping | ON | ON | ON | ON |
 | `GEOMYS_TELNET` | Telnet session info dialog | ON | ON | ON | ON |
+| `GEOMYS_SMOLNET` | Finger, Spartan, Nex, loading animations | ON | OFF | ON | ON |
+| `GEOMYS_GEMINI` | Gemini over TLS | ON | OFF | OFF | ON |
 
 \* Minimal sets `OFFSCREEN=OFF` but it is auto-enabled because `THEMES` requires it.
 
@@ -91,6 +93,14 @@ The build system uses CMake feature flags to enable or disable components at com
 - **CP437 requires GLYPHS** - enabling `--cp437` automatically enables `--glyphs` if it is not already on.
 - **THEMES requires OFFSCREEN** - enabling `--themes` automatically enables `--offscreen` for flicker-free redraw.
 - **UTF-8 shares the glyph table** - when `GEOMYS_GLYPHS` is on, `GEOMYS_UTF8` uses the curated glyph table's ASCII character as a fallback for code points outside Mac Roman.
+
+- **GEMINI requires SMOLNET** - enabling `--gemini` automatically enables `--smolnet`; `--no-smolnet` turns both off.
+
+### Small-internet protocols
+
+`GEOMYS_SMOLNET` widens the selector kept with each item from 128 to 256 bytes, so directories take about 40% more memory. `GEOMYS_GEMINI` adds the TLS engine (about 110 KB) and uses 20 to 55 KB of heap while a Gemini page loads; it also makes a Random Seed and a Known Hosts file next to the preferences. With both off, nothing of this is compiled in.
+
+The code is in `src/smolnet/` (see [SMOLNET_PLAN.md](SMOLNET_PLAN.md)) and `src/tls/`. Run its host tests with `./tests/smolnet/core/run_tests.sh`.
 
 ### UTF-8 Decoding
 
@@ -117,6 +127,8 @@ Individual feature flags can be toggled on or off after a preset is applied. Use
 | `--clipboard` | `--no-clipboard` | Text selection and clipboard |
 | `--html` | `--no-html` | HTML content stripping |
 | `--telnet` | `--no-telnet` | Telnet session info dialog |
+| `--smolnet` | `--no-smolnet` | Finger, Spartan, Nex, loading animations |
+| `--gemini` | `--no-gemini` | Gemini over TLS |
 
 ### Window Count
 

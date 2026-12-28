@@ -28,6 +28,15 @@ void history_push(const char *host, short port, char type,
     const char *selector, const char *title,
     const char *query);
 
+#ifdef GEOMYS_SMOLNET
+/* The current entry turned out to live elsewhere (redirect, answered
+ * question). title may be NULL to keep the old one. */
+void history_update_current(const char *host, short port, char type,
+    const char *selector, const char *title);
+/* Forget the current entry, the last one: it was no page after all */
+void history_drop_current(void);
+#endif
+
 /* Can go back? */
 Boolean history_can_back(void);
 

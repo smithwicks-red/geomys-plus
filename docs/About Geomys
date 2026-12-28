@@ -1,40 +1,80 @@
 =====================================================
-                     Geomys
-       A Gopher Browser for Macintosh
-                   Version 1.3.5
+                     Geomys+
+     A Small-Internet Browser for Macintosh
+                   Version 1.4.0
 =====================================================
 
-Browse Gopherspace from your classic Macintosh.
+Gopher, Gemini, Finger, Spartan and Nex on your
+classic Macintosh.
 
 
-About Geomys
------------
+About Geomys+
+-------------
 
-Geomys is a Gopher browser for the Macintosh Plus
-and later, running System 6.0.8 or System 7. It
-uses MacTCP for networking (also works under Open
-Transport's compatibility layer).
+Geomys+ is a fork of Geomys, a Gopher browser by
+Micheal Waltz. It adds four more small protocols and
+keeps everything Geomys does. It runs on a Macintosh
+Plus or later with System 6.0.8 to Mac OS 9, also on
+a Power Macintosh, and uses MacTCP or Open Transport.
 
-It implements RFC 1436 and RFC 4266 with Gopher+
-support, handling all 19 Gopher item types. The
-browser has a web-style interface with address bar,
-back/forward/home, stop/go/refresh, and status bar,
-following the Apple Human Interface Guidelines.
+Geomys+ is built by AI (Claude Code), directed and
+tested by smithwicks-red.
 
-On System 7 with Color QuickDraw, Geomys supports
+On System 7 with Color QuickDraw, Geomys+ supports
 256-color rendering with 14 built-in themes. Color
 is detected automatically at runtime.
+
+
+The Protocols
+-------------
+
+Type an address and press Return:
+
+  sdf.org                          Gopher
+  gemini://geminiprotocol.net/     Gemini
+  finger://happynetbox.com/random  Finger
+  someone@example.org              Finger, too
+  spartan://mozz.us/               Spartan
+  nex://nightfall.city/            Nex
+
+More places are in the Directory menu. Gemini is only
+in the full edition; the Minimal and 512Ke editions
+have only Gopher.
+
+  Gemini is encrypted, and the first page from a site
+  takes some seconds on a slow Mac. Press Command-.
+  to stop.
+
+  Certificates: Geomys+ remembers the certificate a
+  Gemini site shows first. If a site comes with a new
+  one, Geomys+ asks before it sends anything. Sites do
+  renew certificates, so this is often harmless. If in
+  doubt, choose Cancel.
+
+  How private is it? A classic Mac has no good source
+  of random numbers. Geomys+ gathers some from the
+  mouse, the keyboard and the clock, which is modest.
+  Use Gemini for reading, not for secrets that matter.
+
+  Pages can ask for text. When the question is
+  sensitive you see bullets, and what you typed is
+  kept out of the address bar and history.
+
+  Not supported yet: client certificates, and wrapping
+  a page again when you resize the window (choose
+  Refresh).
 
 
 System Requirements
 -------------------
 
   - Macintosh Plus or later (68000 CPU)
-  - System 6.0.8 or later (tested through 7.6.1)
+  - System 6.0.8 or later (Geomys was tested
+    through 7.6.1)
   - MacTCP 2.1 (configured with a valid TCP/IP
     connection; also works under Open Transport's
     MacTCP compatibility layer)
-  - 4 MB RAM recommended
+  - 4 MB RAM recommended, 8 MB for the full edition
   - Network connection (Ethernet or compatible)
 
 
@@ -46,10 +86,10 @@ Getting Started
    your Control Panel. You will need a working TCP/IP
    connection to your network.
 
-2. Double-click the Geomys application to launch it.
+2. Double-click the Geomys+ application to launch it.
 
-3. Geomys opens to a blank page. Set your home page
-   in Options > Set Home Page, or type a Gopher URL
+3. Geomys+ opens to a blank page. Set your home page
+   in Options > Set Home Page, or type an address
    in the address bar and press Return.
 
 4. Click on directory items to navigate deeper into
@@ -179,7 +219,7 @@ and USB keyboards.
   Command-C       Copy selected text
   Command-K       Show Clipboard
   Command-Z       Undo (address bar)
-  Command-Q       Quit Geomys
+  Command-Q       Quit Geomys+
 
   Navigation
   ~~~~~~~~~~
@@ -318,7 +358,7 @@ Gopher pages you visit frequently.
      Move Down, or Go To.
 
 Favorites and all preferences are saved to a file
-called "Geomys Preferences" in the System Folder
+called "Geomys+ Preferences" in the System Folder
 (System 7 Preferences folder when available).
 
 
@@ -333,7 +373,7 @@ page and display settings.
   ~~~~~~~~~~~~~
   Configure the URL that loads when you click the
   Home button or choose Go > Home. You can enter
-  any gopher:// URL, or check "Use blank page" for
+  any address, or check "Use blank page" for
   no home page. The home page is saved to your
   preferences.
 
@@ -404,7 +444,7 @@ Troubleshooting
   "Application is busy or damaged"
   Make sure Geomys was copied to the hard drive
   correctly. Try deleting and recopying the file.
-  Verify the file type is APPL and creator is GEOM.
+  Verify the file type is APPL and creator is GEO+.
 
   Cannot connect / connection refused
   Verify that MacTCP is installed and properly
@@ -453,7 +493,7 @@ Troubleshooting
   menu to reduce line width on directory pages.
 
   Preferences file has no custom icon (System 6)
-  On System 6, the Geomys Preferences file may show
+  On System 6, the Geomys+ Preferences file may show
   a generic document icon instead of the Geomys icon.
   This is a System 6 Finder limitation -- the icon
   resources are correctly defined and display properly
@@ -467,6 +507,10 @@ Credits
 
 Geomys was created by Micheal Waltz with assistance
 from Claude Code, an AI by Anthropic.
+
+Geomys+ adds its protocols to it. Gemini uses BearSSL
+by Thomas Pornin and code from macTLS, both under the
+MIT license.
 
 Geomys is cross-compiled on Linux using Retro68, the
 68k Macintosh cross-compilation toolchain by
@@ -500,7 +544,13 @@ See the LICENSE file for details.
 Contact
 -------
 
-  https://www.ecliptik.com
+  Geomys+:
+  https://github.com/smithwicks-red/geomys-plus
+
+  The original Geomys:
   https://github.com/ecliptik/geomys
+
+Please report problems with Geomys+ to Geomys+, not to
+the author of Geomys.
 
 =====================================================

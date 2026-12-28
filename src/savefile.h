@@ -11,6 +11,9 @@
 void do_save_page(void);
 void do_download_file(const GopherItem *item);
 void do_image_save(const GopherItem *item);
+#ifdef GEOMYS_SMOLNET
+Boolean smol_open_save_file(const GopherItem *item);
+#endif
 #else
 #define do_save_page() ((void)0)
 #define do_download_file(item) ((void)0)

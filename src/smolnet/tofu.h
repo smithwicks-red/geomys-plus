@@ -1,0 +1,55 @@
+/*
+ * tofu.h - trust on first use for Gemini certificates
+ *
+ * The first certificate a server shows is remembered (SHA-256, by host
+ * and port). A different one later is reported, so the user can decide
+ * before anything is sent.
+ */
+#ifndef TOFU_H
+#define TOFU_H
+
+#define TOFU_MAX      200     /* the least recently used goes first */
+#define TOFU_FP_LEN   32
+
+#define TOFU_SAME     0
+#define TOFU_NEW      1       /* now remembered */
+#define TOFU_CHANGED  2
+#define TOFU_UNSAVED  3       /* new, but the file could not be written */
+#define TOFU_NOMEM    4       /* could not check */
+
+typedef struct {
+	char            host[64];
+	unsigned short  port;
+	unsigned short  pad;
+	unsigned char   fp[TOFU_FP_LEN];
+	unsigned long   used;           /* seconds, for eviction */
+} TofuEntry;
+
+typedef struct {
+	unsigned long   magic;
+	unsigned short  count;
+	unsigned short  entry_size;
+	TofuEntry       e[TOFU_MAX];
+} TofuTable;
+
+/* Pure part. fix makes any file contents (len bytes) usable. */
+void tofu_table_fix(TofuTable *t, long len);
+short tofu_table_check(const TofuTable *t, const char *host,
+    unsigned short port, const unsigned char *fp, short *index);
+void tofu_table_put(TofuTable *t, const char *host, unsigned short port,
+    const unsigned char *fp, unsigned long now);
+#define tofu_table_size(t) \
+    ((long)(sizeof(TofuTable) - sizeof((t)->e)) + \
+    (long)(t)->count * (long)sizeof(TofuEntry))
+
+#ifndef SMOL_HOST_TEST
+/* Mac part: "Geomys+ Known Hosts" in the Preferences folder. */
+short tofu_check(const char *host, unsigned short port,
+    const unsigned char *fp);
+/* The user accepted a changed certificate. Returns TOFU_SAME, or
+ * TOFU_UNSAVED if it will be asked again next time. */
+short tofu_trust(const char *host, unsigned short port,
+    const unsigned char *fp);
+#endif
+
+#endif
