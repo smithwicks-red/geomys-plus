@@ -96,5 +96,10 @@ OSErr PBHSetFInfoSync(HParamBlockRec *);
 #define MoveHHi(h)            ((void)0)
 #define HLock(h)              ((void)0)
 #define DisposeHandle(h)      ((void)(h))
+#define HUnlock(h)            ((void)0)
+#define HNoPurge(h)           ((void)0)
+#define HPurge(h)             ((void)0)
+Handle GetResource(long, short);        /* the home page only */
+long GetHandleSize(Handle);
 typedef unsigned char TrapType;
 #endif

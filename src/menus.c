@@ -16,6 +16,7 @@
 
 #ifdef GEOMYS_SMOLNET
 #include "smolnet/loadanim.h"
+#include "smolnet/smolnet.h"
 #endif
 #include "main.h"
 #include "menus.h"
@@ -120,9 +121,9 @@ static const struct {
 } smol_places[] = {
 #ifdef GEOMYS_GEMINI
 	{ "Project Gemini",         "gemini://geminiprotocol.net/" },
-	{ "Antenna (Gemini)",       "gemini://warmedal.se/~antenna/" },
+	{ "Antenna (Gemini)",       "gemini://antenna.michaelnordmeyer.com/" },
 #endif
-	{ "Mozz.us (Spartan)",      "spartan://mozz.us/" },
+	{ "Spartan Home (Spartan)", "spartan://spartan.mozz.us/" },
 	{ "Nightfall City (Nex)",   "nex://nightfall.city/" },
 	{ "Happy Net Box (Finger)", "finger://happynetbox.com/random" }
 };
@@ -1900,8 +1901,12 @@ handle_menu(long menu_id)
 	case DIRECTORY_MENU_ID:
 		switch (item) {
 		case DIR_ITEM_HOME:
+#ifdef GEOMYS_SMOLNET
+			do_navigate_url(SMOL_HOME_URL);
+#else
 			do_navigate_url(
 			    "gopher://sdf.org/1/users/ecliptik/geomys/");
+#endif
 			break;
 		case DIR_ITEM_WHAT_IS:
 			do_navigate_url(

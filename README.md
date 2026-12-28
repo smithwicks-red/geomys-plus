@@ -19,8 +19,10 @@ This fork is built by AI: its code and documents are written with [Claude Code](
 | Gopher | `gopher://sdf.org` | All of Geomys, Gopher+ included. A bare host name means Gopher. |
 | Gemini | `gemini://geminiprotocol.net/` | TLS 1.3 and 1.2 built in, no extensions to install |
 | Finger | `finger://happynetbox.com/random` | `user@host` works too |
-| Spartan | `spartan://mozz.us/` | Prompt links ask for text |
+| Spartan | `spartan://spartan.mozz.us/` | Prompt links ask for text |
 | Nex | `nex://nightfall.city/` | |
+
+Geomys+ opens on a home page of its own, with a short welcome and places to begin. It is built in, so it is there without a network; choose Options > Home Page to start elsewhere.
 
 Links between them just work, also from a Gopher menu's `URL:` items. Web links go to your web browser. While a page loads, a small ASCII picture keeps you company: a gopher digging, a Gemini capsule drifting in orbit, a pointing hand, a sword, a night train. It plays through once even if the page is quick; click or press a key to skip it.
 

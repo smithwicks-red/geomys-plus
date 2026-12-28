@@ -120,7 +120,7 @@ if(GEOMYS_SMOLNET)
         src/smolnet/smolui.c
         src/smolnet/loadanim.c
     )
-    list(APPEND GEOMYS_RESOURCES resources/smolnet.r)
+    list(APPEND GEOMYS_RESOURCES resources/smolnet.r resources/home.r)
 endif()
 if(GEOMYS_GEMINI)
     list(APPEND GEOMYS_SOURCES

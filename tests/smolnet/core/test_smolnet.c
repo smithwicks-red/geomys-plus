@@ -71,6 +71,9 @@ test_parse(void)
 	parse("gemini://example.com./", "gemini://example.com/");
 	parse("spartan://mozz.us/echo", "spartan://mozz.us/echo");
 	parse("spartan://mozz.us:3300", "spartan://mozz.us:3300/");
+	parse("geomys://home", "geomys://home");
+	parse("Geomys://home/x?y", "geomys://home");
+	CHECK(smol_parse("geomys://elsewhere/", &u) != SMOL_OK, "one page");
 	parse("nex://nightfall.city/", "nex://nightfall.city/");
 	parse("nex://nightfall.city:65535/x", "nex://nightfall.city:65535/x");
 	parse("finger://sdf.org", "finger://sdf.org");

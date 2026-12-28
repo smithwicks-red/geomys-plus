@@ -170,7 +170,7 @@ resource 'MENU' (137, "Theme") {
 resource 'MENU' (140, "Directory") {
 	140, textMenuProc, allEnabled, enabled, "Directory",
 	{
-		"Geomys Home", noIcon, noKey, noMark, plain;
+		"Geomys+ Home", noIcon, noKey, noMark, plain;
 		"What is Gopher?", noIcon, noKey, noMark, plain;
 		"-", noIcon, noKey, noMark, plain;
 		"Super-Dimensional Fortress", noIcon, noKey, noMark, plain;

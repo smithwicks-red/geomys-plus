@@ -530,6 +530,55 @@ gemini_tests(void)
 }
 #endif
 
+/* ---- The built-in page: our own resource, no network ---- */
+
+static char *g_home;
+static long g_home_len;
+
+Handle
+GetResource(long type, short id)
+{
+	FILE *fp = id == 200 ? fopen("../../../resources/home.gmi", "rb") : 0;
+
+	(void)type;
+	if (!fp)
+		return 0;
+	free(g_home);
+	g_home = malloc(30000);
+	g_home_len = (long)fread(g_home, 1, 30000, fp);
+	fclose(fp);
+	return &g_home;
+}
+
+long
+GetHandleSize(Handle h)
+{
+	(void)h;
+	return g_home_len;
+}
+
+static void
+home_tests(void)
+{
+	short i, links = 0;
+
+	go("geomys://home");
+	CHECK(gs->page_type == PAGE_DIRECTORY && !gs->smol->is_error &&
+	    !gs->receiving, "home: %s", status());
+	CHECK(!strcmp(gs->smol->title, "Geomys+"), "title %s",
+	    gs->smol->title);
+	HAS("super byway");
+	HAS("Micheal Waltz");
+	HAS("smithwicks-red");
+	for (i = 0; i < gs->item_count; i++)
+		if (gs->items[i].type != GOPHER_INFO)
+			links++;
+	CHECK(links == 18, "%d links", links);
+	end();
+	free(g_home);
+	g_home = 0;
+}
+
 int
 main(void)
 {
@@ -541,6 +590,7 @@ main(void)
 
 	for (g_chunk = 0; g_chunk < 3; g_chunk += 2) {
 		plain_tests();
+		home_tests();
 #ifdef GEOMYS_GEMINI
 		if (g_chunk == 0)
 			gemini_tests();

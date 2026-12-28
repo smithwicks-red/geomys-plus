@@ -1,0 +1,68 @@
+# Geomys+
+
+```
+     ()_____()
+     /  o o  \
+    ( ==(@)== )     A small-internet browser
+     \__|_|__/      for old Macs
+  """""""""""""""
+```
+
+## Welcome to the information super byway!
+
+Today's Internet is an algorithm-driven, advertisement-filled, conflict-prone place. It doesn't have to be that way, though. Turn off your cruise control and slow down to a more reasonable speed. There is a world of exciting knowledge and opportunity awaiting the curious.
+
+They call it the smolnet: the small internet. Its pages are made by hand, by people, about whatever they happen to love. No algorithm picks what you see next. You just follow a link and find out who lives there.
+
+## Five ways to get around
+
+* Gopher (1991) is menus and plain text, the way the Internet once was. It never really left.
+* Gemini (2019) is a fresh start: simple pages called capsules, always encrypted.
+* Finger (1971) asks after a person and shows you the note they left out.
+* Spartan is Gemini's lighter cousin, with no encryption to slow it down.
+* Nex is the simplest of all: ask for a page, get a page.
+
+However you like to use the smolnet, you are most welcome to start your journey here!
+
+## Gemini
+
+=> gemini://geminiquickst.art/ Gemini Quickstart: a friendly first stop
+=> gemini://antenna.michaelnordmeyer.com/ Antenna: what people are writing today
+=> gemini://bbs.geminispace.org/ BBS: pull up a chair and listen in
+=> gemini://midnight.pub/ Midnight Pub: a quiet corner, open late
+=> gemini://gemi.dev/cgi-bin/wp.cgi/ Gemipedia: Wikipedia without the clutter
+=> gemini://kennedy.gemi.dev/ Kennedy: search Gemini
+=> gemini://geminiprotocol.net/ Project Gemini: how it works, and why
+
+## Gopher
+
+=> gopher://gopher.floodgap.com/ Floodgap: the heart of Gopherspace
+=> gopher://gopher.floodgap.com/1/v2 Veronica-2: search Gopher
+=> gopher://sdf.org/ SDF: home to thousands since 1987
+=> gopher://i-logout.cz/1/bongusta/ Bongusta: new posts from Gopher's diarists
+=> gopher://gopherpedia.com/ Gopherpedia: Wikipedia, by menu
+
+## Finger, Spartan and Nex
+
+=> finger://happynetbox.com/random Happy Net Box: a note from a random stranger
+=> spartan://spartan.mozz.us/ Spartan: its home page
+=> nex://nightfall.city/ Nightfall City: take the night express
+
+## A place of your own
+
+The best part is that this Internet has room for you. You need no design skills and no followers, only something to say. SDF and Midnight Pub, above, are good places to begin.
+
+## Credits
+
+Geomys+ is by smithwicks-red.
+=> http://smithwicks.freeshell.net smithwicks.freeshell.net
+=> https://github.com/smithwicks-red/geomys-plus github.com/smithwicks-red/geomys-plus
+
+It is built on Geomys, by Micheal Waltz (ecliptik), who made most of what you see.
+=> gopher://sdf.org/1/users/ecliptik/geomys/ Geomys, in Gopherspace
+
+* Encryption: BearSSL by Thomas Pornin, macTLS by Patrick Britton, Certainly by Matt Baker
+* Networking: wallops and subtext by joshua stein, and the University of Illinois
+* Built with Retro68 by Wolfgang Thaller, and with AI assistance (Claude)
+
+This page lives inside Geomys+ and works without a network. To start somewhere else, choose Home Page from the Options menu.

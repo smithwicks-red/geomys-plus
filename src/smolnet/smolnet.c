@@ -141,6 +141,7 @@ static const SchemeInfo schemes[] = {
 	{ "finger",  SMOL_FINGER,  79 },
 	{ "spartan", SMOL_SPARTAN, 300 },
 	{ "nex",     SMOL_NEX,     1900 },
+	{ "geomys",  SMOL_HOME,    0 },
 	{ 0, 0, 0 }
 };
 
@@ -426,6 +427,8 @@ parse_rest(const SchemeInfo *si, const char *s, short n, SmolURL *u,
 	r = parse_hostport(s, h, u, 1);
 	if (r != SMOL_OK)
 		return r;
+	if (si->type == SMOL_HOME)      /* there is one page, no path */
+		return strcmp(u->host, "home") == 0 ? SMOL_OK : SMOL_E_BAD;
 	s += h;
 	n -= h;
 	p = path_length(s, n);

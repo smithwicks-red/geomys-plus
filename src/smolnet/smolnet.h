@@ -17,7 +17,10 @@
 #define SMOL_NEX          '\024'
 #define SMOL_SPARTAN_ASK  '\025'  /* spartan "=:" link: asks for text */
 
-#define smol_is_type(t)  ((t) >= SMOL_GEMINI && (t) <= SMOL_SPARTAN_ASK)
+#define SMOL_HOME         '\026'  /* geomys://home, the built-in page */
+
+#define smol_is_type(t)  ((t) >= SMOL_GEMINI && (t) <= SMOL_HOME)
+#define SMOL_HOME_URL     "geomys://home"
 
 #define SMOL_HOST_MAX      64
 #define SMOL_SEL_MAX      256

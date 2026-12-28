@@ -13,6 +13,7 @@ CC="${CC:-gcc} -std=gnu99 -g -O1 -fsigned-char"
 CC="$CC -fsanitize=address,undefined -fno-sanitize-recover=all"
 WARN="-Wall -Wextra"
 
+python3 ../../../scripts/mkhome.py --check
 $CC $WARN -o "$OUT/smolnet" test_smolnet.c $SRC/smolnet/smolnet.c
 "$OUT/smolnet"
 

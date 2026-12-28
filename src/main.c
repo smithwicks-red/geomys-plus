@@ -200,7 +200,11 @@ start_load(const char *host, unsigned short port, char type,
 	case THEME_SMITHWICKS: special = LOADANIM_PINT; break;
 	}
 #endif
-	loadanim_start(g_window, loadanim_pick(kind, special, TickCount()));
+	if (type == SMOL_HOME)          /* it is there at once */
+		loadanim_stop(g_window);
+	else
+		loadanim_start(g_window,
+		    loadanim_pick(kind, special, TickCount()));
 	ok = gopher_navigate(&g_gopher, host, port, type, selector);
 	if (!ok)
 		loadanim_stop(g_window);

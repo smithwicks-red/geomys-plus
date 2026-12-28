@@ -176,7 +176,11 @@
 
 /* Default Gopher home page */
 #define DEFAULT_HOME_HOST   ""
+#ifdef GEOMYS_SMOLNET
+#define DEFAULT_HOME_URL    "geomys://home"
+#else
 #define DEFAULT_HOME_URL    ""
+#endif
 
 /* Application state */
 #define APP_STATE_IDLE      0

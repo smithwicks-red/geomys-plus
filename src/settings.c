@@ -141,6 +141,12 @@ prefs_load(GeomysPrefs *prefs)
 		/* v8 -> v9: added wrap_lines toggle (off) */
 		if (prefs->version == 8) {
 			prefs->wrap_lines = 0;
+			prefs->version = 9;
+		}
+		/* v9 -> v10: there is a built-in home page now */
+		if (prefs->version == 9) {
+			if (prefs->home_url[0] == '\0')
+				strcpy(prefs->home_url, DEFAULT_HOME_URL);
 			prefs->version = PREFS_VERSION;
 		}
 		if (prefs->version != PREFS_VERSION)

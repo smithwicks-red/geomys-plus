@@ -26,6 +26,9 @@ Open Transport provides.
 - **One application.** No smaller editions: Gemini is what Geomys+ adds,
   so a build without it has no reason to exist. Smaller Macs are served
   by the original Geomys.
+- **The home page** `geomys://home` is `resources/home.gmi`, made into a
+  'TEXT' resource by `scripts/mkhome.py`. It is a page like any other,
+  with a private type and no network.
 - **The loading picture plays once** before a page shows
   (`loadanim_release`): the page loads at full speed behind it, and a
   click or key skips to it. Errors and questions don't wait.

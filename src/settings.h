@@ -7,7 +7,7 @@
 
 #include <Types.h>
 
-#define PREFS_VERSION    9
+#define PREFS_VERSION    10
 #define MAX_FAVORITES    20
 
 /* Page display styles — each mimics a classic Gopher client convention. */

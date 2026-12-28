@@ -33,6 +33,9 @@
 #define PH_SEND     2
 #define PH_HEADER   3
 #define PH_BODY     4
+#define PH_LOCAL    5   /* the built-in page: no network at all */
+
+#define TEXT_HOME_ID  200
 
 extern GeomysPrefs g_prefs;
 
@@ -261,6 +264,10 @@ connect_to(GopherState *gs, SmolFetch *f)
 	end_tls(f);
 	conn_close(&gs->conn);
 	gs->conn.state = CONN_STATE_IDLE;
+	if (f->url.type == SMOL_HOME) {
+		f->phase = PH_LOCAL;
+		return true;
+	}
 	return conn_connect(&gs->conn, f->url.host, (short)f->url.port, 0L);
 }
 
@@ -721,6 +728,24 @@ pump_tls(GopherState *gs, SmolFetch *f)
 
 /* ---- The event loop's part ---- */
 
+/* geomys://home: gemtext from our own resource fork */
+static Boolean
+load_local(GopherState *gs, SmolFetch *f)
+{
+	Handle h = GetResource('TEXT', TEXT_HOME_ID);
+
+	if (!h || !commit(gs, f, SMOL_BODY_GEMTEXT)) {
+		smol_fail(gs, "Not enough memory", 0L);
+		return true;
+	}
+	HNoPurge(h);
+	HLock(h);
+	smol_doc_feed(&f->doc, *h, GetHandleSize(h));
+	HUnlock(h);
+	HPurge(h);
+	return finish(gs, f, false);
+}
+
 Boolean
 smol_idle(GopherState *gs)
 {
@@ -737,6 +762,9 @@ smol_idle(GopherState *gs)
 		return true;
 	}
 #endif
+
+	if (f->phase == PH_LOCAL)
+		return load_local(gs, f);
 
 	if (c->state == CONN_STATE_OPENING) {
 #ifdef GEOMYS_GEMINI
