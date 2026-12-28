@@ -234,6 +234,11 @@ Boolean gopher_begin_page(GopherState *gs, short page_type);
 GopherItem *gopher_new_item(GopherState *gs);
 void gopher_process_bytes(GopherState *gs, char *buf, short len);
 #endif
+#ifdef GEOMYS_DOWNLOAD
+/* If a download is running, end it: delete the partial file and bring
+ * back the page and selector from before. */
+void gopher_drop_download(GopherState *gs);
+#endif
 
 /* Parse a gopher:// URI into components (with GEOMYS_SMOLNET, also
  * gemini, finger, spartan and nex, whose type is a SMOL_* code).

@@ -42,8 +42,9 @@ typedef struct SmolFetch {
 	Boolean     cancelled;      /* Cmd-. during a handshake */
 	Boolean     is_error;       /* an error page, not worth caching */
 	Boolean     secret;         /* typed text stays out of the URL */
-	Boolean     pushed;         /* main.c: owns the history entry */
-	Boolean     moved;          /* main.c: came by Back or Forward */
+	Boolean     early;          /* ended without a proper goodbye */
+	Boolean     pushed;         /* main.c: owns the last history entry */
+	short       home;           /* main.c: entry of the kept old page */
 	Boolean     say_new;        /* say has news for the status bar */
 	char        say[80];        /* progress, then the final status */
 	char        title[80];      /* first heading */
@@ -55,9 +56,11 @@ typedef struct SmolFetch {
 	SmolTLS     *tls;
 	short       tls_flags;
 	Boolean     tls_eof;
+	Boolean     send_dead;      /* the server stopped listening */
 	Boolean     cert_ok;        /* checked, or accepted by the user */
 	Boolean     cert_new;
 	Boolean     cert_unsaved;
+	Boolean     cert_unsure;    /* asking because our list is damaged */
 	short       plain_len, plain_off;
 	char        plain[1024];
 #endif

@@ -127,7 +127,8 @@ entropy_init(void)
 	unsigned long v[6];
 	long n;
 
-	n = preffile_read(SEED_FILE, seed, sizeof(seed));
+	n = sizeof(seed);
+	(void)preffile_read(SEED_FILE, seed, &n);
 	entropy_add(seed, (short)n);
 
 	GetDateTime(&v[0]);

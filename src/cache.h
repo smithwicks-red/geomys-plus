@@ -47,6 +47,9 @@ void cache_invalidate(short session_id, short history_idx);
 /* Invalidate all entries from index onward (e.g., on new navigation) */
 void cache_invalidate_from(short session_id, short history_idx);
 
+/* The oldest history entry fell off and the others moved down by one */
+void cache_history_shifted(short session_id);
+
 /* Get current history position (for cache coordination) */
 short history_current_index(void);
 

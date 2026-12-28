@@ -93,6 +93,22 @@ test_parse(void)
 	parse("gopher://h/0/a@b", "gopher://h/0/a@b");
 	parse("h/0/a@b", "gopher://h/0/a@b");
 
+	/* blanks in a gopher selector are part of it */
+	parse("gopher://h/1/dir ", "gopher://h/1/dir ");
+	parse("h/1/dir \t", "gopher://h/1/dir \t");
+	parse("gemini://h/dir ", "gemini://h/dir");
+	parse("bob@h ", "finger://h/bob");
+	{
+		char t[40];
+
+		strcpy(t, " \r gopher://h/1/dir \n");
+		smol_trim(t);
+		eq(t, "gopher://h/1/dir", "trim");
+		strcpy(t, "   ");
+		smol_trim(t);
+		eq(t, "", "trim blanks");
+	}
+
 	/* a private code can't come in through a gopher URL */
 	smol_parse("gopher://h/\021x", &u);
 	CHECK(u.type == '1', "code smuggled: %d", u.type);

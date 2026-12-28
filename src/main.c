@@ -97,6 +97,9 @@ static void dl_progress_update(long bytes);
 static void dl_progress_close(void);
 #ifdef GEOMYS_SMOLNET
 static Boolean dl_cut_short;    /* the last download lost its server */
+static Boolean dl_unproven;     /* or its end was not confirmed */
+#define DL_UNPROVEN  "The server closed the connection without " \
+    "confirming the end, so the file may be incomplete."
 #endif
 #endif
 
@@ -145,6 +148,27 @@ known_url(const char *url)
 #endif
 }
 
+#ifdef GEOMYS_SMOLNET
+/*
+ * abandon_pending - Before something replaces a load that has no page
+ * yet: its history entry goes, and history returns to the page that is
+ * still in memory.
+ */
+static void
+abandon_pending(void)
+{
+	SmolFetch *f = g_gopher.smol;
+
+	if (!f || f->committed)
+		return;
+	if (f->pushed) {
+		history_drop_last();
+		f->pushed = false;
+	}
+	history_set_index(f->home);
+}
+#endif
+
 /*
  * Start loading, with the little picture for the protocol.
  */
@@ -163,10 +187,18 @@ start_load(const char *host, unsigned short port, char type,
 	case SMOL_SPARTAN_ASK: kind = LOADANIM_SPARTAN; break;
 	case SMOL_NEX:         kind = LOADANIM_NEX; break;
 	}
+	abandon_pending();
+#ifdef GEOMYS_DOWNLOAD
+	if (g_gopher.page_type == PAGE_DOWNLOAD ||
+	    g_gopher.page_type == PAGE_IMAGE)
+		dl_progress_close();
+#endif
 	loadanim_start(g_window, kind);
 	ok = gopher_navigate(&g_gopher, host, port, type, selector);
 	if (!ok)
 		loadanim_stop(g_window);
+	else if (g_gopher.smol)
+		g_gopher.smol->home = history_current_index();
 	return ok;
 #else
 	return gopher_navigate(&g_gopher, host, port, type, selector);
@@ -1042,6 +1074,16 @@ handle_download_completed(void)
 		    "Downloaded %s \xD0 %ld bytes",
 		    fname, g_gopher.dl_written);
 		browser_set_status(stat);
+#ifdef GEOMYS_SMOLNET
+		if (dl_unproven) {
+			Str255 pmsg;
+
+			c2pstr(pmsg, "Saved. " DL_UNPROVEN);
+			ParamText(pmsg, (ConstStr255Param)"\p",
+			    (ConstStr255Param)"\p", (ConstStr255Param)"\p");
+			browser_note_alert();
+		}
+#endif
 	}
 
 	finish_download();
@@ -1143,6 +1185,10 @@ handle_image_completed(void)
 			    g_gopher.dl_written);
 		}
 
+#ifdef GEOMYS_SMOLNET
+		if (dl_unproven)
+			strcpy(msg, "Image saved. " DL_UNPROVEN);
+#endif
 		c2pstr(pmsg, msg);
 		ParamText(pmsg, "\p", "\p", "\p");
 		browser_note_alert();
@@ -1182,6 +1228,7 @@ handle_page_loaded(void)
 	if (g_gopher.page_type == PAGE_DOWNLOAD) {
 #ifdef GEOMYS_SMOLNET
 		dl_cut_short = g_gopher.smol && g_gopher.smol->is_error;
+		dl_unproven = g_gopher.smol && g_gopher.smol->early;
 		smol_end(&g_gopher);
 #endif
 		handle_download_completed();
@@ -1190,6 +1237,7 @@ handle_page_loaded(void)
 	if (g_gopher.page_type == PAGE_IMAGE) {
 #ifdef GEOMYS_SMOLNET
 		dl_cut_short = g_gopher.smol && g_gopher.smol->is_error;
+		dl_unproven = g_gopher.smol && g_gopher.smol->early;
 		smol_end(&g_gopher);
 #endif
 		handle_image_completed();
@@ -1392,17 +1440,10 @@ smol_give_up(const char *status)
 	const HistoryEntry *he;
 	GrafPtr save;
 
-	if (g_gopher.smol->moved) {
-		/* Back or Forward already left the old page's entry */
-		smol_fail(&g_gopher, status, 0L);
-		handle_page_loaded();
-		return;
-	}
 	loadanim_stop(g_window);
 	conn_close(&g_gopher.conn);
 	g_gopher.receiving = false;
-	if (g_gopher.smol->pushed)
-		history_drop_current();
+	abandon_pending();
 	smol_end(&g_gopher);
 
 	g_app_state = APP_STATE_IDLE;
@@ -1483,10 +1524,7 @@ smol_save(SmolFetch *f)
 
 	/* From here on it is like any Geomys download, which leaves the
 	 * page underneath and its history entry alone */
-	if (f->pushed) {
-		history_drop_current();
-		f->pushed = false;
-	}
+	abandon_pending();
 	g_gopher.dl_prev_page = f->prev_page;
 	strcpy(g_gopher.dl_prev_selector, g_gopher.cur_selector);
 	g_gopher.page_type = f->kind == SMOL_BODY_IMAGE ?
@@ -1558,7 +1596,7 @@ smol_answer(SmolFetch *f)
 #ifdef GEOMYS_GEMINI
 	case SMOL_ASK_CERT:
 		loadanim_stop(g_window);
-		n = smol_ask_trust(f->url.host);
+		n = smol_ask_trust(f->url.host, f->cert_unsure);
 		back_to_window();
 		if (!n) {
 			smol_give_up("Cancelled: certificate not trusted");
@@ -2044,6 +2082,24 @@ do_cancel_loading(void)
 	}
 }
 
+#ifdef GEOMYS_SMOLNET
+/*
+ * tidy_typed_url - Drop stray blanks from what was typed or pasted in
+ * the address bar, but not from the page's own address: a gopher
+ * selector may end in a space.
+ */
+static void
+tidy_typed_url(char *url)
+{
+	static char here[GOPHER_URI_SIZE];
+
+	gopher_build_uri(here, sizeof(here), g_gopher.cur_host,
+	    g_gopher.cur_port, g_gopher.cur_type, g_gopher.cur_selector);
+	if (strcmp(url, here) != 0)
+		smol_trim(url);
+}
+#endif
+
 /*
  * handle_key_down - process keyDown events
  */
@@ -2106,6 +2162,9 @@ handle_key_down(EventRecord *event)
 		char url[GOPHER_URI_SIZE];
 
 		browser_get_url(url, sizeof(url));
+#ifdef GEOMYS_SMOLNET
+		tidy_typed_url(url);
+#endif
 		if (url[0])
 			do_navigate_url(url);
 		return;
@@ -2291,6 +2350,9 @@ do_open_location_dialog(void)
 		 * (may be NULL). do_navigate_url creates a window. */
 		DisposeDialog(dlg);
 
+#ifdef GEOMYS_SMOLNET
+		smol_trim(url);
+#endif
 		if (url[0])
 			do_navigate_url(url);
 		return;
@@ -2414,8 +2476,11 @@ do_navigate_url_titled(const char *url, const char *title)
 		    title_copy[0] ? title_copy : host,
 		    0L);
 #ifdef GEOMYS_SMOLNET
-		if (g_gopher.smol)
+		if (g_gopher.smol) {
+			/* after the push: a full history moves down */
 			g_gopher.smol->pushed = true;
+			g_gopher.smol->home = history_current_index() - 1;
+		}
 #endif
 		update_nav_buttons();
 		/* Content area was already blanked by EraseRect
@@ -3234,6 +3299,11 @@ update_nav_buttons(void)
 	SetPort(save);
 }
 
+#ifdef GEOMYS_SMOLNET
+/* Where navigate_history_to() jumped from; -1 = a single step */
+static short g_nav_origin = -1;
+#endif
+
 /*
  * Navigate to a history entry.
  * direction: -1 = came from back, +1 = came from forward
@@ -3242,19 +3312,35 @@ void
 navigate_history_entry(const HistoryEntry *e, short direction)
 {
 	char uri[GOPHER_URI_SIZE];
+#ifdef GEOMYS_SMOLNET
+	short target = history_current_index();
+	short home;
+#endif
 
 	if (!e)
 		return;
 
-#ifdef GEOMYS_CACHE
 #ifdef GEOMYS_SMOLNET
-	/* A load still waiting for its reply holds the old page */
+	/* Which entry is the page on screen? A load still waiting for its
+	 * reply is not it, and holds the old page: let go of it. */
+	home = g_nav_origin >= 0 ? g_nav_origin : target - direction;
 	if (g_gopher.smol) {
+		if (!g_gopher.smol->committed) {
+			home = g_gopher.smol->home;
+			abandon_pending();
+			history_set_index(target);
+		}
 		conn_close(&g_gopher.conn);
 		g_gopher.receiving = false;
 		smol_end(&g_gopher);
 	}
 #endif
+#if defined(GEOMYS_SMOLNET) && defined(GEOMYS_DOWNLOAD)
+	dl_progress_close();
+	gopher_drop_download(&g_gopher);
+#endif
+
+#ifdef GEOMYS_CACHE
 
 	/* Try cache first for instant back/forward */
 	if (cache_retrieve(active_session->id,
@@ -3372,10 +3458,14 @@ navigate_history_entry(const HistoryEntry *e, short direction)
 		InitCursor();
 
 		/* Undo the history move */
+#ifdef GEOMYS_SMOLNET
+		history_set_index(home);
+#else
 		if (direction < 0)
 			history_undo_back();
 		else
 			history_undo_forward();
+#endif
 
 		g_app_state = APP_STATE_IDLE;
 		g_pending_scroll = -1;
@@ -3393,7 +3483,7 @@ navigate_history_entry(const HistoryEntry *e, short direction)
 		/* Idle loop handles progressive draw */
 #ifdef GEOMYS_SMOLNET
 		if (g_gopher.smol)
-			g_gopher.smol->moved = true;
+			g_gopher.smol->home = home;
 #endif
 		}
 	}
@@ -3428,6 +3518,12 @@ navigate_history_to(short index)
 			history_forward();
 	}
 
+#ifdef GEOMYS_SMOLNET
+	/* It goes back to the right entry by itself if it fails */
+	g_nav_origin = origin;
+	navigate_history_entry(e, direction);
+	g_nav_origin = -1;
+#else
 	navigate_history_entry(e, direction);
 
 	/* navigate_history_entry only undoes a SINGLE step on failure
@@ -3443,6 +3539,7 @@ navigate_history_to(short index)
 		while (history_current_index() < origin)
 			history_forward();
 	}
+#endif
 }
 
 /*

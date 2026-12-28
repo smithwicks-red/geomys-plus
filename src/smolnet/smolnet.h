@@ -38,8 +38,11 @@ typedef struct {
 #define SMOL_E_BAD    (-2)
 #define SMOL_E_LONG   (-3)
 
-/* Parse what a user types or a file stores: any of our URLs, a bare
- * host (gopher) or a bare user@host (finger). */
+/* Parse any of our URLs, a bare host (gopher) or a bare user@host
+ * (finger). A gopher selector is taken as it is, blanks at its end
+ * included: use smol_trim() on what a user typed. */
+/* Drop blanks at both ends, in place. */
+void smol_trim(char *s);
 short smol_parse(const char *uri, SmolURL *out);
 
 /* Resolve a link found on a page. RFC 3986 section 5; fragments are

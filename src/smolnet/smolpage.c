@@ -52,6 +52,7 @@ end_tls(SmolFetch *f)
 		f->tls = 0L;
 	}
 	f->tls_eof = false;
+	f->send_dead = false;
 	f->cert_ok = false;
 	f->plain_len = f->plain_off = 0;
 #else
@@ -225,6 +226,7 @@ finish(GopherState *gs, SmolFetch *f, Boolean early)
 
 	if (gs->page_type == PAGE_DIRECTORY)
 		smol_doc_finish(&f->doc);
+	f->early = early;
 #ifdef GEOMYS_GEMINI
 	if (f->tls) {
 		snprintf(f->say, sizeof(f->say), "Done \320 %s%s%s%s",
@@ -237,7 +239,6 @@ finish(GopherState *gs, SmolFetch *f, Boolean early)
 	} else
 #endif
 	{
-		(void)early;
 		say(f, gs->text_truncated ? "Done (truncated)" : "Done", 0L);
 	}
 	stop_loading(gs, f);
@@ -245,6 +246,10 @@ finish(GopherState *gs, SmolFetch *f, Boolean early)
 }
 
 /* ---- Starting ---- */
+
+#ifndef GEOMYS_GEMINI
+#define NO_GEMINI  "This edition of Geomys+ can't open Gemini"
+#endif
 
 static Boolean
 connect_to(GopherState *gs, SmolFetch *f)
@@ -265,8 +270,15 @@ smol_start(GopherState *gs, const char *host, unsigned short port,
 {
 	SmolFetch *f = (SmolFetch *)NewPtr(sizeof(SmolFetch));
 
-	if (!f)
+	if (!f) {
+		/* main.c already gave up on the load before this one */
+		if (gs->smol) {
+			conn_close(&gs->conn);
+			gs->receiving = false;
+			smol_end(gs);
+		}
 		return false;
+	}
 	memset(f, 0, sizeof(SmolFetch));
 	/* host and selector may live in the page or in the old fetch:
 	 * copy before anything is freed */
@@ -278,13 +290,7 @@ smol_start(GopherState *gs, const char *host, unsigned short port,
 
 	smol_end(gs);
 #ifdef GEOMYS_DOWNLOAD
-	if (gs->page_type == PAGE_DOWNLOAD || gs->page_type == PAGE_IMAGE) {
-		if (gs->dl_refnum) {
-			FSClose(gs->dl_refnum);
-			gs->dl_refnum = 0;
-		}
-		gs->page_type = gs->dl_prev_page;
-	}
+	gopher_drop_download(gs);
 #endif
 
 #ifndef GEOMYS_GEMINI
@@ -292,8 +298,7 @@ smol_start(GopherState *gs, const char *host, unsigned short port,
 		f->prev_page = gs->page_type;
 		gs->smol = f;
 		gs->receiving = false;
-		smol_fail(gs, "This edition of Geomys+ can't open Gemini",
-		    0L);
+		smol_fail(gs, NO_GEMINI, 0L);
 		gs->receiving = true;   /* lets main.c finish the page */
 		return true;
 	}
@@ -320,6 +325,11 @@ smol_restart(GopherState *gs, const SmolURL *url)
 #ifdef GEOMYS_GEMINI
 	f->tls_flags = 0;
 	f->cert_new = f->cert_unsaved = false;
+#else
+	if (f->url.type == SMOL_GEMINI) {
+		smol_fail(gs, NO_GEMINI, 0L);
+		return;
+	}
 #endif
 	if (!connect_to(gs, f))
 		smol_fail(gs, "Could not connect", 0L);
@@ -483,6 +493,31 @@ consume(GopherState *gs, SmolFetch *f, char *buf, short len,
 
 #ifdef GEOMYS_GEMINI
 /*
+ * Is a Cmd-. waiting? EventAvail shows only the first key, so walk the
+ * queue in low memory, as it has been since the first Mac. Nothing is
+ * removed: the event loop gets every key in order, and a Cmd-. does
+ * nothing there once the load is over.
+ */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"    /* low memory, on purpose */
+static Boolean
+cancel_key_waiting(void)
+{
+	const EvQEl *q = (const EvQEl *)LMGetEventQueue().qHead;
+	short i;
+
+	for (i = 0; q && i < 100; i++) {
+		if (q->evtQWhat == keyDown &&
+		    (q->evtQModifiers & cmdKey) &&
+		    (q->evtQMessage & charCodeMask) == '.')
+			return true;
+		q = (const EvQEl *)q->qLink;
+	}
+	return false;
+}
+#pragma GCC diagnostic pop
+
+/*
  * Called from inside long calculations. Keeps the picture moving and
  * notices Cmd-. but touches nothing else: no navigation, no redraw.
  */
@@ -502,13 +537,9 @@ on_yield(void *ctx)
 #endif
 	loadanim_tick(f->win);
 
-	if (FrontWindow() != f->win)
-		return 0;
-	if (EventAvail(keyDownMask, &ev) && (ev.modifiers & cmdKey) &&
-	    (ev.message & charCodeMask) == '.') {
-		(void)GetNextEvent(keyDownMask, &ev);
+	(void)EventAvail(keyDownMask, &ev);     /* lets others run, too */
+	if (FrontWindow() == f->win && cancel_key_waiting())
 		f->cancelled = true;
-	}
 	return f->cancelled ? 1 : 0;
 }
 
@@ -524,8 +555,13 @@ begin_tls(SmolFetch *f)
 	return f->tls != 0L;
 }
 
-/* Send whatever TLS wants sent */
-static Boolean
+/*
+ * Send what TLS wants sent. A server that is done may have closed its
+ * side, and then sending fails while its last words still wait to be
+ * read. So a failure only means: stop sending, and read on. The way the
+ * connection ends says what happened.
+ */
+static void
 flush_tls(GopherState *gs, SmolFetch *f)
 {
 	const unsigned char *p;
@@ -534,11 +570,11 @@ flush_tls(GopherState *gs, SmolFetch *f)
 	while ((p = stls_pending(f->tls, &n)) != 0L && n > 0) {
 		if (n > 4096)
 			n = 4096;
-		if (conn_send(&gs->conn, (char *)p, (short)n) != noErr)
-			return false;
+		if (!f->send_dead &&
+		    conn_send(&gs->conn, (char *)p, (short)n) != noErr)
+			f->send_dead = true;
 		stls_sent(f->tls, n);
 	}
-	return true;
 }
 
 /* The handshake is done: is this the server we met before? */
@@ -547,7 +583,12 @@ check_cert(GopherState *gs, SmolFetch *f)
 {
 	switch (tofu_check(f->url.host, f->url.port,
 	    stls_cert_sha256(f->tls))) {
+	case TOFU_UNSURE:
+		f->cert_unsure = true;
+		f->ask = SMOL_ASK_CERT;
+		return;
 	case TOFU_CHANGED:
+		f->cert_unsure = false;
 		f->ask = SMOL_ASK_CERT;
 		return;
 	case TOFU_NOMEM:
@@ -588,11 +629,11 @@ pump_tls(GopherState *gs, SmolFetch *f)
 	short st, len;
 
 	for (;;) {
-		if (!closed && !flush_tls(gs, f)) {
-			smol_fail(gs, "The server hung up", 0L);
-			return true;
-		}
+		/* No goodbye once it is over: MacTCP would wait for the
+		 * server to confirm it */
 		st = stls_state(f->tls);
+		if (!closed && (st == STLS_HANDSHAKE || st == STLS_READY))
+			flush_tls(gs, f);
 
 		if (st == STLS_RETRY_TLS12) {
 			f->tls_flags |= STLS_FLAG_TLS12;
@@ -618,7 +659,9 @@ pump_tls(GopherState *gs, SmolFetch *f)
 				size_t w = stls_write(f->tls, f->req + n,
 				    len - n);
 
-				if (w == 0 || !flush_tls(gs, f)) {
+				if (w > 0)
+					flush_tls(gs, f);
+				if (w == 0 || f->send_dead) {
 					smol_fail(gs, "The server hung up",
 					    0L);
 					return true;
@@ -729,6 +772,11 @@ smol_idle(GopherState *gs)
 	}
 
 	if (f->phase == PH_SEND) {
+		/* Whatever led here: Gemini never goes out in the clear */
+		if (f->url.type == SMOL_GEMINI) {
+			smol_fail(gs, "No secure connection", 0L);
+			return true;
+		}
 		r = smol_request(f->req, sizeof(f->req), &f->url);
 		if (r <= 0 || conn_send(c, f->req, r) != noErr) {
 			smol_fail(gs, "The server hung up", 0L);

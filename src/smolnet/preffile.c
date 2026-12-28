@@ -53,26 +53,60 @@ delete_file(ConstStr255Param name)
 	return err != noErr ? err : PBHDeleteSync(&g_pb);
 }
 
-long
-preffile_read(ConstStr255Param name, void *buf, long max)
+static OSErr
+rename_file(ConstStr255Param from, ConstStr255Param to)
 {
-	long count = max;
-	short ref;
-	OSErr err;
+	OSErr err = pb_for(from);
 
-	if (open_file(name, fsRdPerm) != noErr)
-		return 0;
-	ref = g_pb.ioParam.ioRefNum;
-	err = FSRead(ref, &count, (Ptr)buf);
-	FSClose(ref);
-	return (err == noErr || err == eofErr) ? count : 0;
+	if (err != noErr)
+		return err;
+	g_pb.ioParam.ioMisc = (Ptr)to;
+	return PBHRenameSync(&g_pb);
+}
+
+/* "Name" -> "Name (old)", the previous file while it is replaced */
+static ConstStr255Param
+backup_name(ConstStr255Param name)
+{
+	static unsigned char old[32];
+	short n = name[0];
+
+	if (n > 25)
+		n = 25;
+	memcpy(old + 1, name + 1, n);
+	memcpy(old + 1 + n, " (old)", 6);
+	old[0] = (unsigned char)(n + 6);
+	return old;
 }
 
 OSErr
-preffile_write(ConstStr255Param name, const void *buf, long len)
+preffile_read(ConstStr255Param name, void *buf, long *len)
+{
+	long max = *len;
+	short ref;
+	OSErr err;
+
+	*len = 0;
+	err = open_file(name, fsRdPerm);
+	if (err == fnfErr)      /* cut off while it was replaced? */
+		err = open_file(backup_name(name), fsRdPerm);
+	if (err != noErr)
+		return err;
+	ref = g_pb.ioParam.ioRefNum;
+	err = FSRead(ref, &max, (Ptr)buf);
+	FSClose(ref);
+	if (err != noErr && err != eofErr)
+		return err;
+	*len = max;
+	return noErr;
+}
+
+/* Create and fill TEMP_NAME */
+static OSErr
+write_temp(const void *buf, long len)
 {
 	long count = len;
-	short ref, vref;
+	short ref;
 	OSErr err, err2;
 
 	(void)delete_file((ConstStr255Param)TEMP_NAME);
@@ -94,27 +128,59 @@ preffile_write(ConstStr255Param name, const void *buf, long len)
 	}
 
 	err = open_file((ConstStr255Param)TEMP_NAME, fsWrPerm);
+	if (err != noErr)
+		return err;
+	ref = g_pb.ioParam.ioRefNum;
+	err = FSWrite(ref, &count, (Ptr)buf);
+	err2 = FSClose(ref);
+	return err != noErr ? err : err2;
+}
+
+OSErr
+preffile_write(ConstStr255Param name, const void *buf, long len)
+{
+	ConstStr255Param old = backup_name(name);
+	Boolean moved = false;
+	OSErr err;
+
+	err = write_temp(buf, len);
 	if (err == noErr) {
-		ref = g_pb.ioParam.ioRefNum;
-		err = FSWrite(ref, &count, (Ptr)buf);
-		err2 = FSClose(ref);
+		/* With no file of that name, an "(old)" one may be the only
+		 * copy: it stays until the new file has its name */
+		err = pb_for(name);
 		if (err == noErr)
-			err = err2;
-	}
-	if (err == noErr) {
-		err = delete_file(name);
-		if (err == fnfErr)
+			err = PBHGetFInfoSync(&g_pb);
+		if (err == noErr) {
+			err = delete_file(old);
+			if (err == noErr || err == fnfErr)
+				err = rename_file(name, old);
+			moved = (err == noErr);
+		} else if (err == fnfErr)
 			err = noErr;
 	}
-	if (err == noErr)
-		err = pb_for((ConstStr255Param)TEMP_NAME);
 	if (err == noErr) {
-		vref = g_pb.ioParam.ioVRefNum;
-		g_pb.ioParam.ioMisc = (Ptr)name;
-		err = PBHRenameSync(&g_pb);
-		FlushVol(0L, vref);
+		err = rename_file((ConstStr255Param)TEMP_NAME, name);
+		if (err == noErr)
+			(void)delete_file(old);
+		else if (moved)
+			(void)rename_file(old, name);
 	}
 	if (err != noErr)
 		(void)delete_file((ConstStr255Param)TEMP_NAME);
+	if (pb_for(name) == noErr)
+		FlushVol(0L, g_pb.ioParam.ioVRefNum);
+	return err;
+}
+
+OSErr
+preffile_set_aside(ConstStr255Param name, ConstStr255Param aside)
+{
+	OSErr err = delete_file(aside);
+
+	if (err != noErr && err != fnfErr)
+		return err;
+	err = rename_file(name, aside);
+	if (err == fnfErr)
+		err = rename_file(backup_name(name), aside);
 	return err;
 }

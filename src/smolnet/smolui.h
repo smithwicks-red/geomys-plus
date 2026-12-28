@@ -10,8 +10,9 @@
  * answer) or -1 for Cancel. The text is Mac Roman. */
 short smol_ask_text(const char *prompt, Boolean secret, char *buf,
     short size);
-/* The site's certificate is not the one we know. Trust the new one? */
-Boolean smol_ask_trust(const char *host);
+/* The site's certificate is not the one we know. Trust the new one?
+ * unsure: we can't tell, because our list of sites can't be read. */
+Boolean smol_ask_trust(const char *host, Boolean unsure);
 /* The page moved to another protocol. Open url? */
 Boolean smol_ask_moved(const char *url);
 

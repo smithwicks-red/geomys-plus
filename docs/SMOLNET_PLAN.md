@@ -16,12 +16,15 @@ Open Transport provides.
   from BearSSL and macTLS's TLS 1.3 code, both MIT. Compiled for the
   68000 like everything else.
 - **Trust on first use** for Gemini certificates, as the protocol
-  recommends: the first fingerprint is remembered, a change asks.
+  recommends: the first fingerprint is remembered, a change asks. If
+  the list of known sites is damaged or can't be read, every site not
+  found in it asks, too.
 - **Loading animations** are `src/smolnet/loadanim.h`.
 - Feature flags: `GEOMYS_SMOLNET` (finger, spartan, nex, gemtext,
   animations) and `GEOMYS_GEMINI` (TLS; needs SMOLNET). Full: both on.
-  Lite: SMOLNET only. Minimal and 512ke: both off, byte-for-byte as small
-  as upstream.
+  Lite: SMOLNET only. Minimal and 512ke: both off, and
+  nothing of this is compiled in (they are a few hundred bytes larger
+  than upstream, from the new name and fixes to shared code).
 
 | Protocol | Port | Request | Reply |
 |---|---|---|---|

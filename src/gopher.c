@@ -85,6 +85,9 @@ gopher_free_wrap(GopherState *gs)
 void
 gopher_cleanup(GopherState *gs)
 {
+#ifdef GEOMYS_DOWNLOAD
+	gopher_drop_download(gs);
+#endif
 #ifdef GEOMYS_SMOLNET
 	smol_end(gs);
 #endif
@@ -181,6 +184,35 @@ gopher_clear_page(GopherState *gs)
 #endif
 }
 
+#ifdef GEOMYS_DOWNLOAD
+void
+gopher_drop_download(GopherState *gs)
+{
+	if (gs->page_type != PAGE_DOWNLOAD && gs->page_type != PAGE_IMAGE)
+		return;
+	conn_close(&gs->conn);
+	gs->receiving = false;
+	if (gs->dl_refnum) {
+		FSClose(gs->dl_refnum);
+		if (gs->dl_parid)
+			HDelete(gs->dl_vrefnum, gs->dl_parid,
+			    gs->dl_filename);
+		else
+			FSDelete(gs->dl_filename, gs->dl_vrefnum);
+		FlushVol(0L, gs->dl_vrefnum);
+	}
+	gs->dl_refnum = 0;
+	gs->dl_written = 0;
+	gs->dl_error = false;
+	gs->dl_vrefnum = 0;
+	gs->dl_filename[0] = 0;
+	gs->img_header_len = 0;
+	gs->img_sniffed = false;
+	gs->page_type = gs->dl_prev_page;
+	strcpy(gs->cur_selector, gs->dl_prev_selector);
+}
+#endif
+
 Boolean
 gopher_navigate(GopherState *gs, const char *host, unsigned short port,
     char type, const char *selector)
@@ -209,6 +241,10 @@ gopher_navigate(GopherState *gs, const char *host, unsigned short port,
 
 #ifdef GEOMYS_SMOLNET
 	smol_end(gs);
+#endif
+
+#ifdef GEOMYS_DOWNLOAD
+	gopher_drop_download(gs);
 #endif
 
 	/* Close any existing connection */

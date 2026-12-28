@@ -45,15 +45,9 @@ WindowPtr FrontWindow(void) { return &g_port; }
 Boolean EventAvail(short m, EventRecord *e)
 {
 	(void)m;
-	e->modifiers = cmdKey;
-	e->message = '.';
-	return g_abort != 0;
-}
-Boolean GetNextEvent(short m, EventRecord *e)
-{
-	Boolean r = EventAvail(m, e);
-	g_abort = 0;
-	return r;
+	e->modifiers = 0;
+	e->message = 'a';       /* the first key only */
+	return true;
 }
 static char g_file[100000];
 static long g_file_len;
@@ -65,6 +59,33 @@ OSErr FSWrite(short ref, long *n, const void *b)
 	return 0;
 }
 OSErr FSClose(short ref) { (void)ref; return 0; }
+static int g_deleted;
+OSErr HDelete(short v, long d, ConstStr255Param n)
+{ (void)v; (void)d; (void)n; g_deleted++; return 0; }
+OSErr FSDelete(ConstStr255Param n, short v)
+{ (void)n; (void)v; g_deleted++; return 0; }
+OSErr FlushVol(void *n, short v) { (void)n; (void)v; return 0; }
+
+/* The event queue: Cmd-. behind another key when g_abort is set */
+static EvQEl g_q[3];
+QHdrPtr GetEvQHdr(void)
+{
+	static QHdr h;
+
+	g_q[0].evtQWhat = keyDown;
+	g_q[0].evtQMessage = 'a';
+	g_q[0].qLink = (QElemPtr)&g_q[1];
+	g_q[1].evtQWhat = keyDown;
+	g_q[1].evtQMessage = '.';
+	g_q[1].evtQModifiers = 0;
+	g_q[1].qLink = g_abort ? (QElemPtr)&g_q[2] : 0;
+	g_q[2].evtQWhat = keyDown;
+	g_q[2].evtQMessage = '.';
+	g_q[2].evtQModifiers = cmdKey;
+	g_q[2].qLink = 0;
+	h.qHead = (QElemPtr)&g_q[0];
+	return &h;
+}
 void content_get_rect(WindowPtr w, Rect *r) { *r = w->portRect; }
 static int g_anim_ticks;
 void loadanim_tick(WindowPtr w) { (void)w; g_anim_ticks++; }
@@ -92,6 +113,7 @@ void entropy_time(void) {}
 /* ---- Connection over sockets, same states as connection.c ---- */
 static int g_sock = -1, g_opens;
 static char g_sent[4000];
+static int g_deaf, g_deaf_hits;
 static long g_sent_len;
 
 void conn_close(Connection *c)
@@ -168,6 +190,14 @@ OSErr conn_send(Connection *c, char *d, short n)
 {
 	if (c->state != CONN_STATE_RECEIVING)
 		return -1;
+	CHECK(n > 0, "empty send");
+	/* A server that hangs up at once: sending fails after the request,
+	 * but its reply is there to read */
+	if (g_deaf && active_session->gopher.smol &&
+	    active_session->gopher.smol->phase >= 3) {
+		g_deaf_hits++;
+		return -1;
+	}
 	if (g_sent_len + n < (long)sizeof(g_sent)) {
 		memcpy(g_sent + g_sent_len, d, (size_t)n);
 		g_sent_len += n;
@@ -311,6 +341,44 @@ plain_tests(void)
 		CHECK(gs->page_type == PAGE_TEXT && gs->text_len == len &&
 		    gs->cur_type == SMOL_FINGER, "restored");
 	}
+	/* a gopher download that another load replaces */
+	go("gopher://" H ":27070/");
+	gs->dl_refnum = 7;
+	gs->dl_vrefnum = 1;
+	gs->dl_filename[0] = 1;
+	strcpy(gs->cur_selector, "/under");
+	CHECK(gopher_navigate(gs, H, 27070, GOPHER_BINARY, "/picture.gif"),
+	    "download");
+	CHECK(gs->page_type == PAGE_DOWNLOAD &&
+	    !strcmp(gs->cur_selector, "/picture.gif"), "downloading");
+	g_deleted = 0;
+	CHECK(gopher_navigate(gs, H, 23300, SMOL_SPARTAN, "/"), "nav");
+	CHECK(g_deleted == 1 && gs->dl_refnum == 0, "partial file stays");
+	end();
+	CHECK(gs->page_type == PAGE_DIRECTORY && gs->item_count > 3 &&
+	    !strcmp(gs->cur_selector, "/under"), "page under it: %s",
+	    gs->cur_selector);
+
+	/* a request for Gemini never leaves in the clear */
+	CHECK(gopher_navigate(gs, H, 23300, SMOL_SPARTAN, "/"), "nav");
+#ifndef GEOMYS_GEMINI
+	{
+		SmolURL u;
+		int opens = g_opens;
+
+		smol_parse("gemini://" H ":23300/", &u);
+		g_sent_len = 0;
+		smol_restart(gs, &u);
+		run();
+		CHECK(g_opens == opens && g_sent_len == 0, "clear text");
+		HAS("can't open Gemini");
+		end();
+		go("gemini://" H ":23300/");
+		CHECK(g_opens == opens && g_sent_len == 0, "clear text");
+	}
+#endif
+	end();
+
 	/* and a gopher load over a pending one */
 	CHECK(gopher_navigate(gs, H, 23300, SMOL_SPARTAN, "/"), "nav");
 	go("gopher://" H ":27070/");
@@ -336,9 +404,22 @@ gemini_tests(void)
 	end();
 	g_tofu = TOFU_SAME;
 
+	CHECK(!gs->smol, "ended");
 	go(G "/long");
 	HAS("Station 40");
+	CHECK(!gs->smol->early, "proper end");
 	end();
+	go(G "/abrupt");
+	HAS("Cut off");
+	SAYS("ended early");
+	CHECK(gs->smol->early && !gs->smol->is_error, "early");
+	end();
+	g_deaf = 1;
+	go(G "/long");
+	HAS("Station 40");
+	CHECK(!gs->smol->is_error, "deaf server: %s", status());
+	end();
+	g_deaf = 0;
 	go(G "/docs");
 	CHECK(gs->smol->redirects == 1, "redirect");
 	CHECK(!strcmp(gs->cur_selector, "/docs/"), "moved to %s",

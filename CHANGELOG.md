@@ -8,7 +8,7 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 
 ### Added
 
-- Gemini, with TLS 1.3 and 1.2 built in. Pages show headings in bold, lists, quotes and preformatted text, wrapped to the window. Redirects are followed (up to 5; you are asked before one leaves Gemini), and pages can ask for text, hidden when it is sensitive. Certificates are remembered on first use, and a changed one is reported before anything is sent. Client certificates are not supported yet.
+- Gemini, with TLS 1.3 and 1.2 built in. Pages show headings in bold, lists, quotes and preformatted text, wrapped to the window. Redirects are followed (up to 5; you are asked before one leaves Gemini), and pages can ask for text, hidden when it is sensitive. Certificates are remembered on first use, and a changed one is reported before anything is sent. If the list of known sites is damaged or can't be read, Geomys+ asks instead of trusting. Client certificates are not supported yet.
 - Finger (`finger://host/user`, `finger://user@host` or just `user@host`), Spartan with prompt links, and Nex.
 - Links to any of these open in Geomys+ from every page, including `URL:` items in Gopher menus. The address bar, favorites, home page, history and page cache accept them all.
 - Small ASCII animations while a page loads, one per protocol.
@@ -26,6 +26,8 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 
 - Following a link to an HTML page could use the link's title after its memory was freed.
 - A load that was stopped before any row arrived could leave the old picture on screen.
+- Going back after more than ten pages could show the wrong page: when the history was full, the page cache lost track of it. Storing a page again also leaked the old copy.
+- Opening another page during a download left the partial file on disk.
 - The build works with current Retro68 interfaces, which declare MacTCP themselves.
 
 ## [1.3.5] - 2026-11-04

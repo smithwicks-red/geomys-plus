@@ -382,6 +382,9 @@ parse_gopher(const char *s, short n, SmolURL *u, short is_link)
 
 	for (h = 0; h < n && s[h] != '/'; h++)
 		;
+	if (h == n)             /* just a host: blanks mean nothing */
+		while (h > 0 && UC(s[h - 1]) <= 0x20)
+			n = --h;
 	r = parse_hostport(s, h, u, 0);
 	if (r != SMOL_OK)
 		return r;
@@ -443,23 +446,38 @@ trim(const char **s)
 	return n > SMOL_LINE_MAX ? -1 : (short)n;
 }
 
+void
+smol_trim(char *s)
+{
+	const char *p = s;
+	short n = trim(&p);
+
+	if (n < 0)
+		return;         /* smol_parse will refuse it */
+	memmove(s, p, n);
+	s[n] = '\0';
+}
+
 short
 smol_parse(const char *uri, SmolURL *out)
 {
 	const SchemeInfo *si;
-	short n, sl, i;
+	short n, full, sl, i;
 
 	n = trim(&uri);
-	if (n < 0)
+	if (n < 0 || strlen(uri) > SMOL_LINE_MAX)
 		return SMOL_E_LONG;
 	if (n == 0)
 		return SMOL_E_BAD;
+	full = (short)strlen(uri);
 
 	sl = scheme_len(uri);
 	if (sl > 0 && uri[sl + 1] == '/' && uri[sl + 2] == '/') {
 		si = scheme_by_name(uri, sl);
 		if (!si)
 			return SMOL_E_SCHEME;
+		if (si->type == '1')
+			n = full;
 		return parse_rest(si, uri + sl + 3, n - sl - 3, out, 0);
 	}
 	/* "mailto:x@y", but not "host:70" */
@@ -470,7 +488,7 @@ smol_parse(const char *uri, SmolURL *out)
 		if (uri[i] == '@')
 			return parse_rest(scheme_by_type(SMOL_FINGER),
 			    uri, n, out, 0);
-	return parse_rest(&schemes[0], uri, n, out, 0);
+	return parse_rest(&schemes[0], uri, full, out, 0);
 }
 
 short
