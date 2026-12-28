@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **Geomys+** is a fork of Geomys that adds Gemini, Finger, Spartan and Nex: read `docs/SMOLNET_PLAN.md` first. New code is in `src/smolnet/` and `src/tls/`; host tests are `tests/smolnet/core/run_tests.sh`. With `GEOMYS_SMOLNET`, `GopherItem.selector` is 256 bytes. The public identity of this fork is "smithwicks-red" only.
+> **Geomys+** is a fork of Geomys that adds Gemini, Finger, Spartan and Nex: read `docs/SMOLNET_PLAN.md` first. New code is in `src/smolnet/` and `src/tls/`; host tests are `tests/smolnet/core/run_tests.sh`. With `GEOMYS_SMOLNET`, `GopherItem.selector` is 256 bytes. The public identity of this fork is "smithwicks-red" only. In this fork `origin` is GitHub (`smithwicks-red/geomys-plus`) and is pushed to directly; the Forgejo notes below are upstream's.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 

@@ -4,7 +4,9 @@ Geomys+ is a browser for the small internet on classic Macintosh computers: [Gop
 
 It is a fork of [Geomys](https://github.com/ecliptik/geomys) by Micheal Waltz (ecliptik), who wrote the Gopher browser underneath: the windows, themes, favorites, Gopher+, downloads and everything else that makes it pleasant. Please see his project for the original.
 
-This fork is built by AI: its code and documents are written with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), directed and tested by smithwicks-red. The original was built the same way.
+This fork is built by AI: its code and documents are written with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), directed by smithwicks-red. The original was built the same way.
+
+> **Status: 1.4.0 is a test version.** It passes its host tests and runs in an emulator against local servers. It has not been confirmed on a real Macintosh, on Mac OS 9 or against live internet sites yet.
 
 <p align="center">
 <a href="#protocols">Protocols</a> · <a href="#download">Download</a> · <a href="#features">Features</a> · <a href="#keyboard-shortcuts">Keyboard Shortcuts</a> · <a href="#themes">Themes</a> · <a href="#building">Building</a> · <a href="#testing">Testing</a> · <a href="#acknowledgments">Acknowledgments</a> · <a href="#license">License</a>
@@ -20,11 +22,18 @@ This fork is built by AI: its code and documents are written with [Claude Code](
 | Spartan | `spartan://mozz.us/` | Prompt links ask for text |
 | Nex | `nex://nightfall.city/` | |
 
-Links between them just work, also from a Gopher menu's `URL:` items. Web links go to your web browser. While a page loads, a small ASCII picture keeps you company: a gopher digging, a Gemini capsule flying by, a pointing hand.
+Links between them just work, also from a Gopher menu's `URL:` items. Web links go to your web browser. While a page loads, a small ASCII picture keeps you company: a gopher digging, a Gemini capsule drifting in orbit, a pointing hand, a sword, a night train.
 
 **Gemini and trust.** Gemini sites mostly sign their own certificates. As the protocol suggests, Geomys+ remembers the first certificate a site shows and asks you if it ever changes, before sending anything. It does not check certificate authorities or dates, and it does not support client certificates yet. The random numbers behind the encryption come from mouse movement, timing and a saved seed, which is modest by modern standards: good enough to keep a reading habit private from someone watching the network, not for secrets that matter. The first contact with a site takes a while on a slow Mac.
 
-The pictures below are from Geomys, which looks the same.
+| | |
+|:---:|:---:|
+| ![A Gemini home page in Geomys+](docs/screenshots/plus-home-gemini.png) | ![A long Gemini page with headings, lists and quotes](docs/screenshots/plus-gemini-long.png) |
+| **A Gemini page** | **Headings, lists, quotes and art** |
+| ![The alert for a changed certificate](docs/screenshots/plus-cert-changed.png) | ![The five loading animations](docs/screenshots/plus-loading.gif) |
+| **A changed certificate asks first** | **While you wait** (drawn on a modern computer) |
+
+The first three were taken in the [Executor 2000](https://github.com/autc04/executor) emulator. The pictures below are from the original Geomys.
 
 ### System 6
 
