@@ -4,9 +4,9 @@ Geomys+ is a browser for the small internet on classic Macintosh computers: [Gop
 
 It is a fork of [Geomys](https://github.com/ecliptik/geomys) by Micheal Waltz (ecliptik), who wrote the Gopher browser underneath: the windows, themes, favorites, Gopher+, downloads and everything else that makes it pleasant. Please see his project for the original.
 
-This fork is built by AI: its code and documents are written with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), directed by smithwicks-red. The original was built the same way.
+This fork is built by AI: its code and documents are written with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), directed and tested by smithwicks-red. The original was built the same way.
 
-> **Status: 1.4.0 is a test version.** It passes its host tests and runs in an emulator against local servers. It has not been confirmed on a real Macintosh, on Mac OS 9 or against live internet sites yet.
+> **Status: 1.4.0 is a test version.** The first test build runs well on a real PowerBook G3 (Pismo). Other Macs, System 6 and System 7 haven't been tried yet; reports are welcome.
 
 <p align="center">
 <a href="#protocols">Protocols</a> · <a href="#download">Download</a> · <a href="#features">Features</a> · <a href="#keyboard-shortcuts">Keyboard Shortcuts</a> · <a href="#themes">Themes</a> · <a href="#building">Building</a> · <a href="#testing">Testing</a> · <a href="#acknowledgments">Acknowledgments</a> · <a href="#license">License</a>
@@ -32,8 +32,10 @@ Links between them just work, also from a Gopher menu's `URL:` items. Web links 
 | **A Gemini page** | **Headings, lists, quotes and art** |
 | ![The alert for a changed certificate](docs/screenshots/plus-cert-changed.png) | ![The five loading animations](docs/screenshots/plus-loading.gif) |
 | **A changed certificate asks first** | **While you wait** (drawn on a modern computer) |
+| ![The About panel](docs/screenshots/plus-about.png) | |
+| **About Geomys+** | |
 
-The first three were taken in the [Executor 2000](https://github.com/autc04/executor) emulator. The pictures below are from the original Geomys.
+The screenshots were taken in the [Executor 2000](https://github.com/autc04/executor) emulator. The pictures below are from the original Geomys.
 
 ### System 6
 
@@ -243,6 +245,7 @@ Host tests for the new protocols need only a C compiler, Python 3 and OpenSSL. T
 
 - **[Geomys](https://github.com/ecliptik/geomys)** by Micheal Waltz, the browser this is a fork of. ISC license.
 - **[BearSSL](https://bearssl.org/)** by Thomas Pornin and **[macTLS](https://github.com/mplsllc/macTLS)**, the cryptography and TLS 1.3 behind Gemini. macTLS adapts [Certainly](https://github.com/minorbug/certainly) by Matt Baker. MIT license.
+- **[EB Garamond](https://github.com/georgd/EB-Garamond)** by Georg Duffner, the lettering of the About panel. SIL Open Font License.
 - **[Claude Code](https://claude.ai/code)** by [Anthropic](https://www.anthropic.com/)
 - **[Retro68](https://github.com/autc04/Retro68)** by Wolfgang Thaller
 - **[Snow](https://snowemu.com/)** emulator

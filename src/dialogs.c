@@ -19,6 +19,7 @@
 #include "dialogs.h"
 #include "macutil.h"
 #include "sysutil.h"
+#include "color.h"
 #ifdef GEOMYS_TALKIP
 #include "talkip.h"
 #endif
@@ -306,36 +307,230 @@ std_dlg_filter(DialogPtr dlg, EventRecord *evt, short *item)
 
 /* ---- About dialog ---- */
 
-void
-do_about(void)
+#define URL_PLUS      "https://github.com/smithwicks-red/geomys-plus"
+#define URL_HOME      "http://smithwicks.freeshell.net"
+#define URL_ORIGINAL  "https://github.com/ecliptik/geomys"
+
+static void
+set_item_text(DialogPtr dlg, short item, const char *text)
+{
+	short item_type;
+	Handle item_h;
+	Rect r;
+	Str255 pstr;
+
+	c2pstr(pstr, text);
+	GetDialogItem(dlg, item, &item_type, &item_h, &r);
+	SetDialogItemText(item_h, pstr);
+}
+
+static void
+do_credits(void)
 {
 	DialogPtr dlg;
 	short item;
+
+	dlg = get_modal_dialog(DLOG_CREDITS_ID);
+	if (!dlg)
+		return;
+	set_item_text(dlg, 3,
+	    "Geomys, by Micheal Waltz (ecliptik), is the browser "
+	    "underneath: windows, themes, favorites, Gopher+ and "
+	    "much more. ISC license.");
+#ifdef GEOMYS_GEMINI
+	set_item_text(dlg, 4,
+	    "Gemini's TLS: BearSSL by Thomas Pornin, macTLS by "
+	    "Patrick Britton, and Certainly by Matt Baker. "
+	    "MIT license.");
+#else
+	set_item_text(dlg, 4,
+	    "Built with Retro68 by Wolfgang Thaller.");
+#endif
+	set_item_text(dlg, 5,
+	    "Networking: wallops and subtext by joshua stein, and "
+	    "the University of Illinois. ISC license.");
+#ifdef GEOMYS_GEMINI
+	set_item_text(dlg, 6,
+	    "Built with Retro68 by Wolfgang Thaller, and with AI "
+	    "assistance (Claude).");
+#else
+	set_item_text(dlg, 6, "Built with AI assistance (Claude).");
+#endif
+	center_dialog_on_screen(dlg);
+	SelectWindow((WindowPtr)dlg);
+	setup_default_button_outline(dlg, 2);
+	do {
+		ModalDialog((ModalFilterUPP)std_dlg_filter, &item);
+	} while (item != 1 && item != 2);
+	DisposeDialog(dlg);
+}
+
+static void
+running_on(char *buf, short size)
+{
 	char machine[32];
-	char running_on[64];
-	short item_type;
+
+	get_machine_name(machine, sizeof(machine));
+	snprintf(buf, size, "Running on %s", machine);
+}
+
+#ifdef GEOMYS_COLOR
+/*
+ * The brushed-metal panel, a sibling of Classic Media Center's About box.
+ * The picture holds everything but the version and the machine.
+ */
+static PicHandle g_about_pic;
+static char g_about_version[40];
+static char g_about_machine[64];
+
+static pascal void
+about_draw_proc(WindowPtr win, short item)
+{
+	RGBColor ink = { 0x2424, 0x3636, 0x1A1A };
+	RGBColor black = { 0, 0, 0 };
+	Rect r = ((GrafPtr)win)->portRect;
+
+	(void)item;
+	DrawPicture(g_about_pic, &r);
+	RGBForeColor(&ink);
+	TextFont(4);            /* Monaco */
+	TextSize(9);
+	TextMode(srcOr);
+	MoveTo(123, 99);
+	DrawText(g_about_version, 0, strlen(g_about_version));
+	MoveTo(123, 112);
+	DrawText(g_about_machine, 0, strlen(g_about_machine));
+	RGBForeColor(&black);
+}
+
+static pascal Boolean
+about_filter(DialogPtr dlg, EventRecord *evt, short *item)
+{
+	if (evt->what == mouseDown) {
+		WindowPtr win;
+		Point pt = evt->where;
+
+		/* drag by the title strip, right of the close button */
+		if (FindWindow(pt, &win) == inContent &&
+		    win == (WindowPtr)dlg) {
+			GlobalToLocal(&pt);
+			if (pt.v < 27 && pt.h > 24) {
+				Rect limit = qd.screenBits.bounds;
+
+				InsetRect(&limit, 4, 4);
+				DragWindow(win, evt->where, &limit);
+				*item = 0;
+				return true;
+			}
+		}
+	}
+	if (evt->what == keyDown && (evt->message & charCodeMask) == 0x1B) {
+		*item = 2;
+		return true;
+	}
+	return std_dlg_filter(dlg, evt, item);
+}
+
+/* Returns the item that closed it, or 0 if it can't be shown here */
+static short
+about_panel(void)
+{
+	DialogPtr dlg;
+	GDHandle dev;
 	Handle item_h;
-	Rect item_rect;
-	Str255 pstr;
+	Rect r;
+	short item, item_type;
+	StringHandle ver;
+
+	if (!g_has_color_qd)
+		return 0;
+	dev = GetMainDevice();
+	if (!dev || (**(**dev).gdPMap).pixelSize < 8)
+		return 0;
+	g_about_pic = GetPicture(PICT_ABOUT_ID);
+	if (!g_about_pic)
+		return 0;
+	HNoPurge((Handle)g_about_pic);
+
+	dlg = GetNewDialog(DLOG_ABOUT_PANEL_ID, 0L, (WindowPtr)-1L);
+	if (!dlg) {
+		HPurge((Handle)g_about_pic);
+		return 0;
+	}
+	/* "Geomys+ 1.4.0", or a commit instead of the number: build.sh
+	 * stamps it */
+	g_about_version[0] = '\0';
+	ver = GetString(STR_VERSION_ID);
+	if (ver && **ver > 8 && **ver < 24) {
+		char num[24];
+		short len = **ver - 8;
+
+		memcpy(num, (char *)*ver + 9, len);
+		num[len] = '\0';
+		snprintf(g_about_version, sizeof(g_about_version), "%s %s",
+		    strchr(num, '.') ? "version" : "test build", num);
+	}
+	running_on(g_about_machine, sizeof(g_about_machine));
+
+	GetDialogItem(dlg, 7, &item_type, &item_h, &r);
+	SetDialogItem(dlg, 7, userItem, (Handle)about_draw_proc, &r);
+	center_dialog_on_screen(dlg);
+	SelectWindow((WindowPtr)dlg);
+	do {
+		ModalDialog((ModalFilterUPP)about_filter, &item);
+	} while (item < 1 || item > 6);
+	DisposeDialog(dlg);
+	HPurge((Handle)g_about_pic);
+	return item;
+}
+#endif
+
+/* The dialog for black and white. Returns the item that closed it. */
+static short
+about_plain(void)
+{
+	DialogPtr dlg;
+	short item;
+	char line[64];
 
 	dlg = get_modal_dialog(DLOG_ABOUT_ID);
 	if (!dlg)
-		return;
-
+		return 1;
+	running_on(line, sizeof(line));
+	set_item_text(dlg, 4, line);
 	center_dialog_on_screen(dlg);
 	SelectWindow((WindowPtr)dlg);
-
-	/* Set machine type in item 4 */
-	get_machine_name(machine, sizeof(machine));
-	snprintf(running_on, sizeof(running_on), "Running on %s",
-	    machine);
-	c2pstr(pstr, running_on);
-	GetDialogItem(dlg, 4, &item_type, &item_h, &item_rect);
-	SetDialogItemText(item_h, pstr);
-
-	/* Register default button outline */
 	setup_default_button_outline(dlg, 8);
-
-	ModalDialog((ModalFilterUPP)std_dlg_filter, &item);
+	do {
+		ModalDialog((ModalFilterUPP)std_dlg_filter, &item);
+	} while (item != 1 && item != 2 && item != 9);
 	DisposeDialog(dlg);
+	return item == 9 ? 3 : item;
+}
+
+void
+do_about(void)
+{
+	short item = 0;
+
+#ifdef GEOMYS_COLOR
+	item = about_panel();
+#endif
+	if (item == 0)
+		item = about_plain();
+
+	switch (item) {
+	case 3:
+		do_credits();
+		break;
+	case 4:
+		do_html_url_dialog(URL_PLUS, URL_PLUS);
+		break;
+	case 5:
+		do_html_url_dialog(URL_HOME, URL_HOME);
+		break;
+	case 6:
+		do_html_url_dialog(URL_ORIGINAL, URL_ORIGINAL);
+		break;
+	}
 }

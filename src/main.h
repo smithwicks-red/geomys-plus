@@ -164,6 +164,10 @@
 #define DLOG_GETINFO_ID     143
 #define DLOG_VIEW_SELECT_ID 144
 #define DLOG_OPEN_LOC_ID    145
+#define DLOG_ABOUT_PANEL_ID 146
+#define DLOG_CREDITS_ID     147
+#define PICT_ABOUT_ID       200
+#define STR_VERSION_ID      200
 /* Minimum window dimensions (Mac Plus: 512x342) */
 #define MIN_WIN_WIDTH       512
 #define MIN_WIN_HEIGHT      342

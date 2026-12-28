@@ -400,9 +400,25 @@ draw_sicn_icon(Rect *r, short sicn_id, Boolean dim)
 		if (dim) {
 			SetRect(&dst_r, cx - 8, cy - 8,
 			    cx + 8, cy + 8);
+			GDHandle dev = GetMainDevice();
+
 			PenPat(&qd.gray);
-			PenMode(patBic);
-			PaintRect(&dst_r);
+			if (dev && (**(**dev).gdPMap).pixelSize > 8) {
+				/* Thousands or millions: patBic would leave a
+				 * dark block, so paint every other pixel in
+				 * the background color */
+				RGBColor fore, back;
+
+				GetForeColor(&fore);
+				GetBackColor(&back);
+				RGBForeColor(&back);
+				PenMode(patOr);
+				PaintRect(&dst_r);
+				RGBForeColor(&fore);
+			} else {
+				PenMode(patBic);
+				PaintRect(&dst_r);
+			}
 			PenNormal();
 		}
 		return;
