@@ -87,7 +87,7 @@ write_directory_page(short refNum, GopherState *gs)
 	long count;
 	OSErr err;
 	char line_buf[512];
-	char uri[350];
+	char uri[GOPHER_URI_SIZE];
 	char cr = '\r';
 
 	for (i = 0; i < gs->item_count; i++) {
@@ -401,15 +401,12 @@ dl_type_codes(char gopher_type, OSType *ftype, OSType *fcreator)
 }
 
 /*
- * start_save_to_disk - Common implementation for file/image downloads.
- * Shows SFPutFile dialog, creates file, redraws window behind dialog,
- * then starts the Gopher connection. On failure, cleans up the file.
+ * open_save_file - Ask where to save, create and open the file, and
+ * redraw the window behind the dialog. False if cancelled or failed.
  * prompt: Pascal string for SFPutFile (e.g. "\pSave file as:")
- * status_msg: C string for status bar during download
  */
-static void
-start_save_to_disk(const GopherItem *item,
-    const unsigned char *prompt, const char *status_msg)
+static Boolean
+open_save_file(const GopherItem *item, const unsigned char *prompt)
 {
 	GopherState *gs = &g_gopher;
 	Str255 default_name;
@@ -418,10 +415,6 @@ start_save_to_disk(const GopherItem *item,
 	long sysver;
 	Boolean use_std_file = false;
 	OSType ftype, fcreator;
-
-	/* Don't start a download while already loading */
-	if (g_app_state != APP_STATE_IDLE)
-		return;
 
 	derive_download_name(default_name, item);
 	dl_type_codes(item->type, &ftype, &fcreator);
@@ -440,7 +433,7 @@ start_save_to_disk(const GopherItem *item,
 		    &sf_reply);
 
 		if (!sf_reply.sfGood)
-			return;
+			return false;
 
 		/* Delete existing file (ignore error) */
 		FSpDelete(&sf_reply.sfFile);
@@ -453,7 +446,7 @@ start_save_to_disk(const GopherItem *item,
 			    "Could not create file. "
 			    "The disk may be full or "
 			    "locked.");
-			return;
+			return false;
 		}
 
 		/* Open for writing */
@@ -464,7 +457,7 @@ start_save_to_disk(const GopherItem *item,
 			    "Could not open file for "
 			    "writing. It may be in use "
 			    "by another application.");
-			return;
+			return false;
 		}
 
 		/* Store info for cleanup */
@@ -487,7 +480,7 @@ start_save_to_disk(const GopherItem *item,
 		    default_name, 0L, &reply);
 
 		if (!reply.good)
-			return;
+			return false;
 
 		/* Delete existing file (ignore error) */
 		FSDelete(reply.fName, reply.vRefNum);
@@ -500,7 +493,7 @@ start_save_to_disk(const GopherItem *item,
 			    "Could not create file. "
 			    "The disk may be full or "
 			    "locked.");
-			return;
+			return false;
 		}
 
 		/* Open for writing */
@@ -511,7 +504,7 @@ start_save_to_disk(const GopherItem *item,
 			    "Could not open file for "
 			    "writing. It may be in use "
 			    "by another application.");
-			return;
+			return false;
 		}
 
 		/* Store info for cleanup */
@@ -557,6 +550,41 @@ start_save_to_disk(const GopherItem *item,
 		SetPort(save);
 	}
 
+	return true;
+}
+
+#ifdef GEOMYS_SMOLNET
+/*
+ * smol_open_save_file - The same for a Gemini, Spartan or Nex page that
+ * turned out to be a file: the connection is already open.
+ */
+Boolean
+smol_open_save_file(const GopherItem *item)
+{
+	return open_save_file(item, (const unsigned char *)
+	    (item->type == GOPHER_BINARY ? "\pSave file as:" :
+	    "\pSave image as:"));
+}
+#endif
+
+/*
+ * start_save_to_disk - Common implementation for file/image downloads.
+ * Opens the file, then starts the Gopher connection. On failure,
+ * cleans up the file.
+ * status_msg: C string for status bar during download
+ */
+static void
+start_save_to_disk(const GopherItem *item,
+    const unsigned char *prompt, const char *status_msg)
+{
+	GopherState *gs = &g_gopher;
+
+	/* Don't start a download while already loading */
+	if (g_app_state != APP_STATE_IDLE)
+		return;
+	if (!open_save_file(item, prompt))
+		return;
+
 	/* Start the download connection */
 	g_app_state = APP_STATE_LOADING;
 	SetCursor(*GetCursor(watchCursor));
@@ -574,7 +602,7 @@ start_save_to_disk(const GopherItem *item,
 	if (!gopher_navigate(gs, item->host, item->port,
 	    item->type, item->selector)) {
 		/* Connection failed — clean up file */
-		FSClose(refNum);
+		FSClose(gs->dl_refnum);
 		FlushVol(0L, gs->dl_vrefnum);
 		if (gs->dl_parid)
 			HDelete(gs->dl_vrefnum, gs->dl_parid, gs->dl_filename);

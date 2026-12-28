@@ -10,6 +10,8 @@
 
 #ifdef GEOMYS_GOPHER_PLUS
 
+#include "gopher.h"
+
 /* Maximum views per item */
 #define GPLUS_MAX_VIEWS  8
 
@@ -116,7 +118,7 @@ short do_ask_dialog(GopherPlusAskForm *form, const char *title);
 
 /* Compact per-item cache entry (~198 bytes) */
 typedef struct {
-	char    selector[128];   /* item selector for matching */
+	char    selector[GOPHER_SEL_SIZE];   /* item selector for matching */
 	char    abstract[64];    /* truncated abstract text */
 	short   score;           /* 0-100 or -1 */
 	Boolean has_abstract;

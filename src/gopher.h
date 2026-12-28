@@ -85,15 +85,27 @@
 #define PAGE_HTML           6
 #endif
 
+/* Selectors kept with an item, and room for any page's URL */
+#ifdef GEOMYS_SMOLNET
+#define GOPHER_SEL_SIZE     256
+#define GOPHER_URI_SIZE     360
+#else
+#define GOPHER_SEL_SIZE     128
+#define GOPHER_URI_SIZE     300
+#endif
+
 typedef struct {
 	char    type;
 	char    display[100];
-	char    selector[128];
+	char    selector[GOPHER_SEL_SIZE];
 	char    host[64];
 	unsigned short port;    /* 1..65535 — unsigned to hold high ports */
 #ifdef GEOMYS_GOPHER_PLUS
 	short   score;          /* search relevance 0-100, -1 = none */
 	char    has_plus;       /* 1 if server supports Gopher+ for this item */
+#endif
+#ifdef GEOMYS_SMOLNET
+	char    style;          /* SMOL_STYLE_*: headings are drawn bold */
 #endif
 } GopherItem;
 
@@ -135,6 +147,9 @@ typedef struct {
 
 	/* Connection */
 	Connection  conn;
+#ifdef GEOMYS_SMOLNET
+	struct SmolFetch *smol; /* Gemini, Finger... load in progress */
+#endif
 
 	/* Parse state for incremental receive */
 	char        line_buf[512];
@@ -210,7 +225,23 @@ Boolean gopher_idle(GopherState *gs);
 Boolean gopher_grow_text_buf(GopherState *gs);
 Boolean gopher_grow_text_lines(GopherState *gs);
 
-/* Parse a gopher:// URI into components.
+#ifdef GEOMYS_SMOLNET
+/* For smolnet/smolpage.c. begin_page frees the current page and
+ * allocates an empty one of the given PAGE_* type. new_item returns a
+ * zeroed item (the caller adds 1 to item_count) or NULL when full.
+ * process_bytes feeds a text, HTML, download or image page. */
+Boolean gopher_begin_page(GopherState *gs, short page_type);
+GopherItem *gopher_new_item(GopherState *gs);
+void gopher_process_bytes(GopherState *gs, char *buf, short len);
+#endif
+#ifdef GEOMYS_DOWNLOAD
+/* If a download is running, end it: delete the partial file and bring
+ * back the page and selector from before. */
+void gopher_drop_download(GopherState *gs);
+#endif
+
+/* Parse a gopher:// URI into components (with GEOMYS_SMOLNET, also
+ * gemini, finger, spartan and nex, whose type is a SMOL_* code).
  * Returns true on success with host, port, type, selector filled in.
  * The port is written through a short* for source compatibility with
  * existing callers; high ports (32768..65535) are stored as the

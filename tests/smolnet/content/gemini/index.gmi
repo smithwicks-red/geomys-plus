@@ -1,0 +1,33 @@
+# Geomys+ test capsule
+
+Welcome aboard. Everything here is served from the local test server.
+
+## Around the smolnet
+=> {GOPHER}/ Gopher home
+=> {FINGER}/ Finger: who is here
+=> {SPARTAN}/ Spartan home
+=> {NEX}/ Nex home
+
+## Reading
+=> long A long page (relative link)
+=> /docs/ Relative links, one directory down
+=> text A plain text file
+=> image A picture (GIF)
+
+## Status codes
+=> input 10: input wanted
+=> secret 11: secret input wanted
+=> redirect 30: temporary redirect
+=> moved 31: permanent redirect
+=> redirect-loop 30: endless redirect
+=> redirect-cross 30: redirect to gopher
+=> temp 40: temporary failure
+=> missing 51: not found
+=> cert 60: client certificate required
+
+## Network torture
+=> slow Slow trickle
+=> bytes One byte at a time
+=> abrupt Closed without warning, part way through
+=> cut Closed before any reply
+=> {GEMINI_ALT}/ Same host, different certificate (second port)

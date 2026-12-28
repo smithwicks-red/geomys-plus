@@ -5,6 +5,8 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include <Types.h>
+
 #define PREFS_VERSION    9
 #define MAX_FAVORITES    20
 
@@ -42,11 +44,17 @@ typedef struct {
 	/* NOTE: always append new fields here, never insert above */
 } GeomysPrefs;
 
-/* Load preferences from "Geomys Preferences" file. Returns defaults if not found. */
+/* Load preferences from "Geomys+ Preferences" file. Returns defaults if not found. */
 void prefs_load(GeomysPrefs *prefs);
 
-/* Save preferences to "Geomys Preferences" file. */
+/* Save preferences to "Geomys+ Preferences" file. */
 void prefs_save(GeomysPrefs *prefs);
+
+#ifdef GEOMYS_SMOLNET
+/* Where our files live: the Preferences folder, or on System 6 the
+ * default volume */
+OSErr prefs_get_location(short *vRefNum, long *dirID);
+#endif
 
 /* Set defaults */
 void prefs_defaults(GeomysPrefs *prefs);

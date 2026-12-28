@@ -110,6 +110,23 @@ menu_set_item_sicn(MenuHandle menu, short item,
 	SetItemIcon(menu, item, (Byte)icon_num);
 	SetItemCmd(menu, item, 0x1E);
 }
+#ifdef GEOMYS_SMOLNET
+static const struct {
+	const char *name;
+	const char *url;
+} smol_places[] = {
+#ifdef GEOMYS_GEMINI
+	{ "Project Gemini",         "gemini://geminiprotocol.net/" },
+	{ "Antenna (Gemini)",       "gemini://warmedal.se/~antenna/" },
+#endif
+	{ "Mozz.us (Spartan)",      "spartan://mozz.us/" },
+	{ "Nightfall City (Nex)",   "nex://nightfall.city/" },
+	{ "Happy Net Box (Finger)", "finger://happynetbox.com/random" }
+};
+#define SMOL_PLACES \
+    ((short)(sizeof(smol_places) / sizeof(smol_places[0])))
+#endif
+
 
 void
 init_menus(void)
@@ -135,6 +152,24 @@ init_menus(void)
 	favorites_menu = GetMenuHandle(FAVORITES_MENU_ID);
 	options_menu = GetMenuHandle(OPTIONS_MENU_ID);
 	directory_menu = GetMenuHandle(DIRECTORY_MENU_ID);
+
+#ifdef GEOMYS_SMOLNET
+	/* A few good places to start, after the gopher ones */
+	if (directory_menu) {
+		short pi;
+
+		AppendMenu(directory_menu, (ConstStr255Param)"\p(-");
+		for (pi = 0; pi < SMOL_PLACES; pi++) {
+			Str255 ps;
+
+			AppendMenu(directory_menu,
+			    (ConstStr255Param)"\p ");
+			c2pstr(ps, smol_places[pi].name);
+			SetMenuItemText(directory_menu,
+			    CountMItems(directory_menu), ps);
+		}
+	}
+#endif
 
 	/* Detect System 7+ for SICN menu icon support */
 	{
@@ -1423,10 +1458,10 @@ update_window_menu(void)
 		if (s->window) {
 			GetWTitle(s->window, wtitle);
 			if (wtitle[0] == 0) {
-				c2pstr(wtitle, "Geomys");
+				c2pstr(wtitle, "Geomys+");
 			}
 		} else {
-			c2pstr(wtitle, "Geomys");
+			c2pstr(wtitle, "Geomys+");
 		}
 
 		/* Use AppendMenu + SetMenuItemText to avoid
@@ -1547,7 +1582,7 @@ handle_menu(long menu_id)
 			favorites_manage(&g_prefs);
 			break;
 		case FAV_MENU_ADD: {
-			char url[300];
+			char url[GOPHER_URI_SIZE];
 			char name[80];
 			Str255 wtitle;
 
@@ -1572,6 +1607,14 @@ handle_menu(long menu_id)
 				strncpy(name, url,
 				    sizeof(name) - 1);
 
+#ifdef GEOMYS_SMOLNET
+			/* Dialog fields and prefs hold 255 characters */
+			if (strlen(url) > 255) {
+				show_error_alert("This address is too long "
+				    "to keep as a favorite.");
+				break;
+			}
+#endif
 			favorites_add(&g_prefs, name, url);
 			break;
 		}
@@ -1879,6 +1922,16 @@ handle_menu(long menu_id)
 			do_search_dialog("Search Veronica-2",
 			    "gopher.floodgap.com", 70, "/v2/vs");
 			break;
+#ifdef GEOMYS_SMOLNET
+		default:
+			/* one separator, then our places */
+			item -= DIR_ITEM_VERONICA + 2;
+			if (item >= 0 && item < SMOL_PLACES)
+				do_navigate_url_titled(
+				    smol_places[item].url,
+				    smol_places[item].name);
+			break;
+#endif
 		}
 		break;
 	default:

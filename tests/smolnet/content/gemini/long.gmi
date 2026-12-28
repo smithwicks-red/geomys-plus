@@ -1,0 +1,215 @@
+# A long page
+
+This paragraph is deliberately long so that word wrapping has something to chew on: the gopher digs, the capsule orbits, the finger points, and the night train rolls on past every station on the line without ever once inserting a line break of its own.
+
+## Punctuation in UTF-8
+
+“Curly quotes”, ‘single ones’, an em—dash, an en–dash, an ellipsis… a bullet •, arrows ← →, © 1965, 20°, café, naïve, façade, ¿qué?, €5.
+
+An emoji and some CJK, which Mac Roman cannot show: 🚀 東京
+
+## Lists
+* gopher
+* gemini
+* finger
+* a list item which is itself long enough that it has to wrap onto a second line in a small window
+
+## Quotes
+> We choose to go to the Moon in this decade and do the other things, not because they are easy, but because they are hard.
+> Second quoted line.
+
+## Preformatted
+```a gopher at work
+     ()_____()
+     /  o o  \        .:%:.
+    ( ==(@)== )m====\_/%%%
+     \__|_|__/
+ """"""""""""|       |""""""""""""
+               \_______/
+```
+
+```
+col1    col2    col3
+  indented    spacing   is    kept
+# not a heading
+=> not a link
+* not a list
+```
+
+### A third level heading
+
+## Links of every shape
+=> / Root, absolute path
+=> index.gmi Sibling
+=> ./docs/ Dot relative
+=> docs/page Down a level
+=> docs/../long Up and back
+=> ?hello%20there Query only
+=> //{HOST}:{GEMINI_PORT}/text Scheme relative
+=>{GEMINI}/text No space after the arrow
+=>	text	Tabs around the label
+=> text
+=> https://example.com/ An https link (unsupported)
+=> mailto:someone@example.com A mail link
+
+## Station 1
+The train stops at station 1, waits a moment under the stars, and moves on.
+=> long#1 Platform 1
+
+## Station 2
+The train stops at station 2, waits a moment under the stars, and moves on.
+=> long#2 Platform 2
+
+## Station 3
+The train stops at station 3, waits a moment under the stars, and moves on.
+=> long#3 Platform 3
+
+## Station 4
+The train stops at station 4, waits a moment under the stars, and moves on.
+=> long#4 Platform 4
+
+## Station 5
+The train stops at station 5, waits a moment under the stars, and moves on.
+=> long#5 Platform 5
+
+## Station 6
+The train stops at station 6, waits a moment under the stars, and moves on.
+=> long#6 Platform 6
+
+## Station 7
+The train stops at station 7, waits a moment under the stars, and moves on.
+=> long#7 Platform 7
+
+## Station 8
+The train stops at station 8, waits a moment under the stars, and moves on.
+=> long#8 Platform 8
+
+## Station 9
+The train stops at station 9, waits a moment under the stars, and moves on.
+=> long#9 Platform 9
+
+## Station 10
+The train stops at station 10, waits a moment under the stars, and moves on.
+=> long#10 Platform 10
+
+## Station 11
+The train stops at station 11, waits a moment under the stars, and moves on.
+=> long#11 Platform 11
+
+## Station 12
+The train stops at station 12, waits a moment under the stars, and moves on.
+=> long#12 Platform 12
+
+## Station 13
+The train stops at station 13, waits a moment under the stars, and moves on.
+=> long#13 Platform 13
+
+## Station 14
+The train stops at station 14, waits a moment under the stars, and moves on.
+=> long#14 Platform 14
+
+## Station 15
+The train stops at station 15, waits a moment under the stars, and moves on.
+=> long#15 Platform 15
+
+## Station 16
+The train stops at station 16, waits a moment under the stars, and moves on.
+=> long#16 Platform 16
+
+## Station 17
+The train stops at station 17, waits a moment under the stars, and moves on.
+=> long#17 Platform 17
+
+## Station 18
+The train stops at station 18, waits a moment under the stars, and moves on.
+=> long#18 Platform 18
+
+## Station 19
+The train stops at station 19, waits a moment under the stars, and moves on.
+=> long#19 Platform 19
+
+## Station 20
+The train stops at station 20, waits a moment under the stars, and moves on.
+=> long#20 Platform 20
+
+## Station 21
+The train stops at station 21, waits a moment under the stars, and moves on.
+=> long#21 Platform 21
+
+## Station 22
+The train stops at station 22, waits a moment under the stars, and moves on.
+=> long#22 Platform 22
+
+## Station 23
+The train stops at station 23, waits a moment under the stars, and moves on.
+=> long#23 Platform 23
+
+## Station 24
+The train stops at station 24, waits a moment under the stars, and moves on.
+=> long#24 Platform 24
+
+## Station 25
+The train stops at station 25, waits a moment under the stars, and moves on.
+=> long#25 Platform 25
+
+## Station 26
+The train stops at station 26, waits a moment under the stars, and moves on.
+=> long#26 Platform 26
+
+## Station 27
+The train stops at station 27, waits a moment under the stars, and moves on.
+=> long#27 Platform 27
+
+## Station 28
+The train stops at station 28, waits a moment under the stars, and moves on.
+=> long#28 Platform 28
+
+## Station 29
+The train stops at station 29, waits a moment under the stars, and moves on.
+=> long#29 Platform 29
+
+## Station 30
+The train stops at station 30, waits a moment under the stars, and moves on.
+=> long#30 Platform 30
+
+## Station 31
+The train stops at station 31, waits a moment under the stars, and moves on.
+=> long#31 Platform 31
+
+## Station 32
+The train stops at station 32, waits a moment under the stars, and moves on.
+=> long#32 Platform 32
+
+## Station 33
+The train stops at station 33, waits a moment under the stars, and moves on.
+=> long#33 Platform 33
+
+## Station 34
+The train stops at station 34, waits a moment under the stars, and moves on.
+=> long#34 Platform 34
+
+## Station 35
+The train stops at station 35, waits a moment under the stars, and moves on.
+=> long#35 Platform 35
+
+## Station 36
+The train stops at station 36, waits a moment under the stars, and moves on.
+=> long#36 Platform 36
+
+## Station 37
+The train stops at station 37, waits a moment under the stars, and moves on.
+=> long#37 Platform 37
+
+## Station 38
+The train stops at station 38, waits a moment under the stars, and moves on.
+=> long#38 Platform 38
+
+## Station 39
+The train stops at station 39, waits a moment under the stars, and moves on.
+=> long#39 Platform 39
+
+## Station 40
+The train stops at station 40, waits a moment under the stars, and moves on.
+=> long#40 Platform 40
+
+The end.

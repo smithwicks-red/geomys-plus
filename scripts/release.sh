@@ -19,8 +19,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # repo is mirrored publicly, so it isn't written here.
 FORGEJO_URL="${FORGEJO_URL:-https://$(git -C "$SCRIPT_DIR" remote get-url origin | sed -E \
     -e 's#^[a-z+]+://([^@/]+@)?([^/:]+).*#\2#' -e 's#^[^@/]+@([^:/]+):.*#\1#')}"
-FORGEJO_REPO="${FORGEJO_REPO:-ecliptik/geomys}"
-GITHUB_REPO="${GITHUB_REPO:-ecliptik/geomys}"
+FORGEJO_REPO="${FORGEJO_REPO:-smithwicks-red/geomys-plus}"
+GITHUB_REPO="${GITHUB_REPO:-smithwicks-red/geomys-plus}"
 # talkip source for the 512Ke edition, pinned to a tag (override for testing,
 # e.g. TALKIP_REF=a2b8c84). Cloned fresh, never the sibling ../talkip.
 TALKIP_REPO="${TALKIP_REPO:-https://github.com/ecliptik/talkip.git}"
@@ -40,10 +40,10 @@ collect_artifacts() {
     local build_dir="$SCRIPT_DIR/build"
     RELEASE_FILES=()
     for artifact in \
-        "Geomys-${ver}.dsk" "Geomys-${ver}.hqx" "Geomys-${ver}.sit" \
-        "Geomys-Lite-${ver}.dsk" "Geomys-Lite-${ver}.hqx" "Geomys-Lite-${ver}.sit" \
-        "Geomys-Minimal-${ver}.dsk" "Geomys-Minimal-${ver}.hqx" "Geomys-Minimal-${ver}.sit" \
-        "Geomys-512Ke-${ver}.dsk" "Geomys-512Ke-${ver}.hqx" "Geomys-512Ke-${ver}.sit"; do
+        "GeomysPlus-${ver}.dsk" "GeomysPlus-${ver}.hqx" "GeomysPlus-${ver}.sit" \
+        "GeomysPlus-Lite-${ver}.dsk" "GeomysPlus-Lite-${ver}.hqx" "GeomysPlus-Lite-${ver}.sit" \
+        "GeomysPlus-Minimal-${ver}.dsk" "GeomysPlus-Minimal-${ver}.hqx" "GeomysPlus-Minimal-${ver}.sit" \
+        "GeomysPlus-512Ke-${ver}.dsk" "GeomysPlus-512Ke-${ver}.hqx" "GeomysPlus-512Ke-${ver}.sit"; do
         [ -f "$build_dir/$artifact" ] && RELEASE_FILES+=("$build_dir/$artifact")
     done
 }
@@ -162,26 +162,26 @@ build_all_presets() {
 
     echo "Building all presets for $ver..."
 
-    # Full preset → Geomys-{ver}.*
+    # Full preset → GeomysPlus-{ver}.*
     echo "  Building full preset..."
     "$SCRIPT_DIR/scripts/build.sh" --clean --preset full
 
-    # Lite preset → Geomys-Lite-{ver}.*
+    # Lite preset → GeomysPlus-Lite-{ver}.*
     echo "  Building lite preset..."
     "$SCRIPT_DIR/scripts/build.sh" --clean --preset lite
 
-    # Minimal preset → Geomys-Minimal-{ver}.*
+    # Minimal preset → GeomysPlus-Minimal-{ver}.*
     echo "  Building minimal preset..."
     "$SCRIPT_DIR/scripts/build.sh" --clean --preset minimal
 
-    # 512Ke edition: minimal linked against pinned talkip → Geomys-512Ke-{ver}.*
+    # 512Ke edition: minimal linked against pinned talkip → GeomysPlus-512Ke-{ver}.*
     echo "  Building 512Ke edition (minimal on talkip)..."
     fetch_talkip
     "$SCRIPT_DIR/scripts/build.sh" --clean --preset 512ke --talkip-dir "$TALKIP_SRC"
     rm -rf "$TALKIP_SRC"
 
     echo "  All presets built:"
-    ls -la "$SCRIPT_DIR/build"/Geomys*-${ver}.* 2>/dev/null
+    ls -la "$SCRIPT_DIR/build"/GeomysPlus*-${ver}.* 2>/dev/null
 }
 
 # Update README.md download links to point to this version
@@ -214,14 +214,14 @@ do_release() {
     local tag="$1"
     local ver="${tag#v}"
 
-    echo "=== Releasing Geomys $tag ==="
+    echo "=== Releasing Geomys+ $tag ==="
 
     # Extract changelog
     local body
     body=$(extract_changelog "$ver")
     if [ -z "$body" ]; then
         echo "Warning: No changelog entry found for version $ver, using tag message"
-        body="Release Geomys $tag"
+        body="Release Geomys+ $tag"
     fi
 
     # Verify tag exists
@@ -231,7 +231,7 @@ do_release() {
     fi
 
     # Build all presets if artifacts don't exist yet
-    if [ ! -f "$SCRIPT_DIR/build/Geomys-${ver}.dsk" ]; then
+    if [ ! -f "$SCRIPT_DIR/build/GeomysPlus-${ver}.dsk" ]; then
         build_all_presets "$ver"
     fi
 
@@ -240,7 +240,7 @@ do_release() {
 
     if [ ${#RELEASE_FILES[@]} -eq 0 ]; then
         echo "Warning: No artifacts found for $ver"
-        echo "  Expected: Geomys-${ver}.dsk/.hqx/.sit, Geomys-Lite-${ver}.dsk/.hqx/.sit, Geomys-Minimal-${ver}.dsk/.hqx/.sit, Geomys-512Ke-${ver}.dsk/.hqx/.sit"
+        echo "  Expected: GeomysPlus-${ver}.dsk/.hqx/.sit, GeomysPlus-Lite-${ver}.dsk/.hqx/.sit, GeomysPlus-Minimal-${ver}.dsk/.hqx/.sit, GeomysPlus-512Ke-${ver}.dsk/.hqx/.sit"
     else
         echo "  Artifacts: ${#RELEASE_FILES[@]} files"
         for f in "${RELEASE_FILES[@]}"; do echo "    $(basename "$f")"; done
@@ -255,10 +255,10 @@ do_release() {
 
 | Edition | Description | Memory |
 |---------|-------------|--------|
-| **Geomys** | All features — 3 windows, 256-color themes, Gopher+ | ~2560KB |
-| **Geomys Lite** | Core browsing — 2 windows, favorites, monochrome | ~1024KB |
-| **Geomys Minimal** | Only essentials — 1 window, smallest footprint | ~512KB |
-| **Geomys 512Ke** | Minimal over LocalTalk with [talkip](https://github.com/ecliptik/talkip) ${TALKIP_REF}${TALKIP_SHA:+ (${TALKIP_SHA})} — no MacTCP or INIT needed | 512K Mac |
+| **Geomys+** | Everything: Gopher, Gemini, Finger, Spartan, Nex, 3 windows, 256-color themes | ~3584KB |
+| **Geomys+ Lite** | Gopher, Finger, Spartan, Nex, 2 windows, favorites, monochrome | ~1280KB |
+| **Geomys+ Minimal** | Gopher only, only essentials — 1 window, smallest footprint | ~512KB |
+| **Geomys+ 512Ke** | Minimal over LocalTalk with [talkip](https://github.com/ecliptik/talkip) ${TALKIP_REF}${TALKIP_SHA:+ (${TALKIP_SHA})} — no MacTCP or INIT needed | 512K Mac |
 
 Each edition ships in three formats — pick whichever suits your transfer path:
 - **.dsk** — 800K floppy disk image; mount in an emulator or write to a real floppy
@@ -269,7 +269,7 @@ On a 512Ke, talkip's TalkIP Driver INIT with Geomys Minimal is an alternative to
 
 See [BUILD.md](https://github.com/$GITHUB_REPO/blob/main/docs/BUILD.md) for custom build options."
 
-    local name="Geomys $tag"
+    local name="Geomys+ $tag"
     release_forgejo "$tag" "$name" "$body"
     release_github "$tag" "$name" "$body"
     update_readme_downloads "$tag"

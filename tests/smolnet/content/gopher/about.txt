@@ -1,0 +1,3 @@
+The Geomys+ test gopher.
+Links: {GEMINI}/ {FINGER}/ {SPARTAN}/ {NEX}/
+.A line starting with a dot.

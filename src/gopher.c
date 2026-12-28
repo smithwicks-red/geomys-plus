@@ -28,10 +28,19 @@
 #ifdef GEOMYS_GOPHER_PLUS
 #include "gopherplus.h"
 #endif
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/smolpage.h"
+#endif
+#ifdef GEOMYS_GEMINI
+#include "smolnet/entropy.h"
+#endif
 
 /* Forward declarations */
 static void gopher_parse_line(GopherState *gs, const char *line, short len);
-static void gopher_process_data(GopherState *gs);
+#ifndef GEOMYS_SMOLNET
+static GopherItem *gopher_new_item(GopherState *gs);
+static void gopher_process_bytes(GopherState *gs, char *buf, short len);
+#endif
 static void cso_process_data(GopherState *gs, char *buf, short len);
 static Boolean gopher_ensure_text_buf(GopherState *gs);
 static void gopher_flush_partial_dir_line(GopherState *gs);
@@ -76,6 +85,12 @@ gopher_free_wrap(GopherState *gs)
 void
 gopher_cleanup(GopherState *gs)
 {
+#ifdef GEOMYS_DOWNLOAD
+	gopher_drop_download(gs);
+#endif
+#ifdef GEOMYS_SMOLNET
+	smol_end(gs);
+#endif
 	if (gs->conn.state != CONN_STATE_IDLE)
 		conn_close(&gs->conn);
 
@@ -169,6 +184,35 @@ gopher_clear_page(GopherState *gs)
 #endif
 }
 
+#ifdef GEOMYS_DOWNLOAD
+void
+gopher_drop_download(GopherState *gs)
+{
+	if (gs->page_type != PAGE_DOWNLOAD && gs->page_type != PAGE_IMAGE)
+		return;
+	conn_close(&gs->conn);
+	gs->receiving = false;
+	if (gs->dl_refnum) {
+		FSClose(gs->dl_refnum);
+		if (gs->dl_parid)
+			HDelete(gs->dl_vrefnum, gs->dl_parid,
+			    gs->dl_filename);
+		else
+			FSDelete(gs->dl_filename, gs->dl_vrefnum);
+		FlushVol(0L, gs->dl_vrefnum);
+	}
+	gs->dl_refnum = 0;
+	gs->dl_written = 0;
+	gs->dl_error = false;
+	gs->dl_vrefnum = 0;
+	gs->dl_filename[0] = 0;
+	gs->img_header_len = 0;
+	gs->img_sniffed = false;
+	gs->page_type = gs->dl_prev_page;
+	strcpy(gs->cur_selector, gs->dl_prev_selector);
+}
+#endif
+
 Boolean
 gopher_navigate(GopherState *gs, const char *host, unsigned short port,
     char type, const char *selector)
@@ -181,6 +225,11 @@ gopher_navigate(GopherState *gs, const char *host, unsigned short port,
 	char host_copy[64];
 	char sel_copy[256];
 
+#ifdef GEOMYS_SMOLNET
+	if (smol_is_type(type))
+		return smol_start(gs, host, port, type, selector);
+#endif
+
 	/* host and selector may point into the current page's items
 	 * array, which gopher_clear_page frees below. Copy them into
 	 * locals up front so later reads can't dereference freed
@@ -189,6 +238,14 @@ gopher_navigate(GopherState *gs, const char *host, unsigned short port,
 	host_copy[sizeof(host_copy) - 1] = '\0';
 	strncpy(sel_copy, selector, sizeof(sel_copy) - 1);
 	sel_copy[sizeof(sel_copy) - 1] = '\0';
+
+#ifdef GEOMYS_SMOLNET
+	smol_end(gs);
+#endif
+
+#ifdef GEOMYS_DOWNLOAD
+	gopher_drop_download(gs);
+#endif
 
 	/* Close any existing connection */
 	if (gs->conn.state != CONN_STATE_IDLE)
@@ -372,6 +429,11 @@ gopher_idle(GopherState *gs)
 	if (!gs->receiving)
 		return false;
 
+#ifdef GEOMYS_SMOLNET
+	if (gs->smol)
+		return smol_idle(gs);
+#endif
+
 	/* Poll async connect */
 	if (gs->conn.state == CONN_STATE_OPENING) {
 		short r = conn_connect_poll(&gs->conn);
@@ -507,7 +569,11 @@ gopher_idle(GopherState *gs)
 #ifdef GEOMYS_DEBUG
 		g_diag.reads++;
 #endif
-		gopher_process_data(gs);
+#ifdef GEOMYS_GEMINI
+		entropy_time();
+#endif
+		gopher_process_bytes(gs, gs->conn.read_buf,
+		    gs->conn.read_len);
 		gs->conn.read_len = 0;
 		return true;
 	}
@@ -662,12 +728,12 @@ gopher_flush_partial_dir_line(GopherState *gs)
 /*
  * Process received data incrementally, buffering partial lines.
  */
-static void
-gopher_process_data(GopherState *gs)
+#ifndef GEOMYS_SMOLNET
+static
+#endif
+void
+gopher_process_bytes(GopherState *gs, char *buf, short len)
 {
-	char *buf = gs->conn.read_buf;
-	short len = gs->conn.read_len;
-
 #ifdef GEOMYS_GOPHER_PLUS
 	/* Strip Gopher+ status line from content response.
 	 * Accumulates in line_buf until newline found.
@@ -806,7 +872,11 @@ gopher_process_data(GopherState *gs)
 			/* RFC 1436: at the start of a text line, a lone
 			 * "." terminates the stream and a leading ".."
 			 * is byte-stuffing for a real ".". */
-			if (gs->text_line_start) {
+			if (gs->text_line_start
+#ifdef GEOMYS_SMOLNET
+			    && !gs->smol        /* gopher only */
+#endif
+			    ) {
 				if (nl && copy_len == 1 && p[0] == '.') {
 					gs->receiving = false;
 					conn_close(&gs->conn);
@@ -1139,25 +1209,24 @@ cso_process_data(GopherState *gs, char *buf, short len)
 }
 
 /*
- * Parse a single Gopher directory line:
- * type_char display \t selector \t host \t port
+ * Make room for one more item. Returns it zeroed, or NULL (and the
+ * page is marked truncated) at the cap or when memory runs short.
+ * The caller fills it in and adds 1 to item_count.
  */
-static void
-gopher_parse_line(GopherState *gs, const char *line, short len)
+#ifndef GEOMYS_SMOLNET
+static
+#endif
+GopherItem *
+gopher_new_item(GopherState *gs)
 {
 	GopherItem *item;
-	const char *p, *end;
-	const char *fields[5];
-	short field_lens[5];
-	short field = 0;
-	short copy_len;
 
 	if (gs->item_count >= GOPHER_MAX_ITEMS) {
 #ifdef GEOMYS_DEBUG
 		g_diag.lines_capped++;
 #endif
 		gs->text_truncated = true;
-		return;
+		return 0L;
 	}
 
 	/* Grow items array if full — try in-place resize first
@@ -1177,7 +1246,7 @@ gopher_parse_line(GopherState *gs, const char *line, short len)
 			g_diag.alloc_fails++;
 #endif
 			gs->text_truncated = true;
-			return;  /* keep the reserve — stop adding */
+			return 0L;  /* keep the reserve — stop adding */
 		}
 
 		SetPtrSize((Ptr)gs->items, new_size);
@@ -1194,7 +1263,7 @@ gopher_parse_line(GopherState *gs, const char *line, short len)
 				g_diag.alloc_fails++;
 #endif
 				gs->text_truncated = true;
-				return;  /* out of memory — stop adding */
+				return 0L;  /* out of memory — stop adding */
 			}
 			memcpy(new_items, gs->items,
 			    (long)sizeof(GopherItem) *
@@ -1207,9 +1276,34 @@ gopher_parse_line(GopherState *gs, const char *line, short len)
 
 	item = &gs->items[gs->item_count];
 	memset(item, 0, sizeof(GopherItem));
+	return item;
+}
+
+/*
+ * Parse a single Gopher directory line:
+ * type_char display \t selector \t host \t port
+ */
+static void
+gopher_parse_line(GopherState *gs, const char *line, short len)
+{
+	GopherItem *item;
+	const char *p, *end;
+	const char *fields[5];
+	short field_lens[5];
+	short field = 0;
+	short copy_len;
+
+	item = gopher_new_item(gs);
+	if (!item)
+		return;
 
 	/* First character is the type */
 	item->type = line[0];
+#ifdef GEOMYS_SMOLNET
+	/* Our private codes mean nothing coming from a server */
+	if (smol_is_type(item->type))
+		item->type = GOPHER_INFO;
+#endif
 
 	/* Split remaining into tab-separated fields:
 	 * display \t selector \t host \t port [\t plus] */
@@ -1334,6 +1428,19 @@ Boolean
 gopher_parse_uri(const char *uri, char *host, short host_size,
     short *port, char *type, char *selector, short sel_size)
 {
+#ifdef GEOMYS_SMOLNET
+	static SmolURL u;
+
+	if (smol_parse(uri, &u) != SMOL_OK ||
+	    (short)strlen(u.host) >= host_size)
+		return false;
+	strcpy(host, u.host);
+	*port = (short)u.port;
+	*type = u.type;
+	strncpy(selector, u.selector, sel_size - 1);
+	selector[sel_size - 1] = '\0';
+	return true;
+#else
 	const char *p, *host_start, *host_end;
 	short len;
 
@@ -1394,12 +1501,16 @@ gopher_parse_uri(const char *uri, char *host, short host_size,
 	}
 
 	return true;
+#endif
 }
 
 void
 gopher_build_uri(char *uri, short uri_size, const char *host,
     unsigned short port, char type, const char *selector)
 {
+#ifdef GEOMYS_SMOLNET
+	smol_build_uri(uri, uri_size, host, port, type, selector);
+#else
 	if (port != GOPHER_DEFAULT_PORT)
 		snprintf(uri, uri_size, "gopher://%s:%u/%c%s",
 		    host, (unsigned int)port, type, selector);
@@ -1409,7 +1520,30 @@ gopher_build_uri(char *uri, short uri_size, const char *host,
 	else
 		snprintf(uri, uri_size, "gopher://%s",
 		    host);
+#endif
 }
+
+#ifdef GEOMYS_SMOLNET
+Boolean
+gopher_begin_page(GopherState *gs, short page_type)
+{
+	gopher_clear_page(gs);
+	gs->text_truncated = false;
+	if (page_type == PAGE_DIRECTORY) {
+		gs->items = (GopherItem *)NewPtr(
+		    (long)sizeof(GopherItem) * GOPHER_INIT_ITEMS);
+		if (!gs->items)
+			return false;
+		gs->item_capacity = GOPHER_INIT_ITEMS;
+	} else {
+		gs->text_buf_capacity = 0;
+		if (!gopher_ensure_text_buf(gs) || !gs->text_lines)
+			return false;
+	}
+	gs->page_type = page_type;
+	return true;
+}
+#endif
 
 #ifdef GEOMYS_DEBUG
 void

@@ -242,10 +242,9 @@ cache_store(short session_id, short history_idx, const GopherState *gs)
 
 	/* Reuse existing slot or evict */
 	slot_idx = find_slot(session_id, history_idx);
-	if (slot_idx < 0) {
+	if (slot_idx < 0)
 		slot_idx = find_evict_slot();
-		free_slot(&g_cache[slot_idx]);
-	}
+	free_slot(&g_cache[slot_idx]);
 
 	slot = &g_cache[slot_idx];
 	slot->session_id = session_id;
@@ -515,6 +514,21 @@ cache_invalidate(short session_id, short history_idx)
 	slot_idx = find_slot(session_id, history_idx);
 	if (slot_idx >= 0)
 		free_slot(&g_cache[slot_idx]);
+}
+
+void
+cache_history_shifted(short session_id)
+{
+	short i;
+
+	for (i = 0; i < g_cache_limit; i++) {
+		if (g_cache[i].session_id != session_id)
+			continue;
+		if (g_cache[i].history_idx == 0)
+			free_slot(&g_cache[i]);
+		else
+			g_cache[i].history_idx--;
+	}
 }
 
 void

@@ -18,10 +18,14 @@
 #include <Events.h>
 #include <Memory.h>
 #include <ToolUtils.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
 #include "gopherplus.h"
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/smolnet.h"
+#endif
 #include "connection.h"
 #include "main.h"
 #include "browser.h"
@@ -1136,6 +1140,7 @@ do_getinfo_dialog(void)
 	char buf[256];
 	Boolean fetched;
 	WindowPtr status_win;
+	Boolean ask_server = g_prefs.gopher_plus;
 
 	sel_row = content_get_selected_row();
 	if (sel_row < 0 ||
@@ -1147,6 +1152,11 @@ do_getinfo_dialog(void)
 	item = &g_gopher.items[sel_row];
 	if (item->type == GOPHER_INFO)
 		return;
+#ifdef GEOMYS_SMOLNET
+	/* Only gopher servers know Gopher+ */
+	if (smol_is_type(item->type) || smol_is_type(g_gopher.cur_type))
+		ask_server = false;
+#endif
 
 	/* Deactivate address bar so dialog gets keystrokes */
 	browser_activate(false);
@@ -1155,7 +1165,7 @@ do_getinfo_dialog(void)
 	memset(&info, 0, sizeof(info));
 	fetched = false;
 
-	if (g_prefs.gopher_plus) {
+	if (ask_server) {
 		GopherPlusCache *cache =
 		    (GopherPlusCache *)g_gopher.gplus_cache;
 
@@ -1200,7 +1210,7 @@ do_getinfo_dialog(void)
 	}
 
 	/* Full individual fetch for complete info */
-	if (g_prefs.gopher_plus) {
+	if (ask_server) {
 		status_win = conn_status_show(
 		    "Getting item info\311");
 		fetched = gopherplus_fetch_info(item->host,

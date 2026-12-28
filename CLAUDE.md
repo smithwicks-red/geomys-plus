@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> **Geomys+** is a fork of Geomys that adds Gemini, Finger, Spartan and Nex: read `docs/SMOLNET_PLAN.md` first. New code is in `src/smolnet/` and `src/tls/`; host tests are `tests/smolnet/core/run_tests.sh`. With `GEOMYS_SMOLNET`, `GopherItem.selector` is 256 bytes. The public identity of this fork is "smithwicks-red" only. In this fork `origin` is GitHub (`smithwicks-red/geomys-plus`) and is pushed to directly; the Forgejo notes below are upstream's.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
@@ -32,8 +34,8 @@ The SIZE resource controls how much memory MultiFinder/System 7 gives Geomys. De
 | Preset | Preferred | Minimum | Max Windows |
 |--------|-----------|---------|-------------|
 | Minimal | 512KB | 256KB | 1 |
-| Lite | 1024KB | 768KB | 2 |
-| Full | 2560KB | 1536KB | 3 |
+| Lite | 1280KB | 896KB | 2 |
+| Full | 3584KB | 2176KB | 3 |
 
 On machines with more RAM (8MB, 32MB+), increase the SIZE resource clamp in `scripts/build.sh` (lines 216-221) to give Geomys a larger heap partition:
 

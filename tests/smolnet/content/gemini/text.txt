@@ -1,0 +1,4 @@
+This is text/plain. Nothing here is markup.
+=> this is not a link
+# this is not a heading
+Accents: café, naïve.

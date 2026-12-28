@@ -13,10 +13,13 @@
 #include "tcp.h"
 #include "main.h"
 
-#define PREFS_FILENAME	"\pGeomys Preferences"
-#define PREFS_TEMPNAME	"\pGeomys Prefs (tmp)"
+#define PREFS_FILENAME	"\pGeomys+ Preferences"
+#define PREFS_TEMPNAME	"\pGeomys+ Prefs (tmp)"
 
-static OSErr
+#ifndef GEOMYS_SMOLNET
+static
+#endif
+OSErr
 prefs_get_location(short *vRefNum, long *dirID)
 {
 	long response;
@@ -168,7 +171,7 @@ prefs_delete_temp(short vRefNum, long dirID)
  * prefs_save - persist preferences atomically.
  *
  * Writes to a scratch temp file and verifies every step; only once the temp
- * holds a complete, flushed copy is the old "Geomys Preferences" replaced
+ * holds a complete, flushed copy is the old "Geomys+ Preferences" replaced
  * (delete + rename).  Any failure leaves the existing prefs untouched, so a
  * disk-full / locked-volume / interrupted write can no longer wipe the home
  * URL, DNS server, favorites, theme and fonts.  Returns no error (the
@@ -210,7 +213,7 @@ prefs_save(GeomysPrefs *prefs)
 	if (PBHGetFInfoSync(&pb) == noErr) {
 		pb.fileParam.ioDirID = dirID;
 		pb.fileParam.ioFlFndrInfo.fdType = 'pref';
-		pb.fileParam.ioFlFndrInfo.fdCreator = 'GEOM';
+		pb.fileParam.ioFlFndrInfo.fdCreator = 'GEO+';
 		PBHSetFInfoSync(&pb);
 	}
 

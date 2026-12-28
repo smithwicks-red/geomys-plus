@@ -5,6 +5,9 @@
 #include <string.h>
 #include "history.h"
 #include "session.h"
+#ifdef GEOMYS_CACHE
+#include "cache.h"
+#endif
 
 static HistoryEntry g_history[HISTORY_MAX];
 static short g_count = 0;    /* total entries */
@@ -34,6 +37,10 @@ history_push(const char *host, short port, char type,
 		for (i = 1; i < HISTORY_MAX; i++)
 			g_history[i - 1] = g_history[i];
 		g_count = HISTORY_MAX - 1;
+#ifdef GEOMYS_CACHE
+		if (active_session)
+			cache_history_shifted(active_session->id);
+#endif
 	}
 
 	e = &g_history[g_count];
@@ -57,6 +64,43 @@ history_push(const char *host, short port, char type,
 	g_pos = g_count;
 	g_count++;
 }
+
+#ifdef GEOMYS_SMOLNET
+void
+history_update_current(const char *host, short port, char type,
+    const char *selector, const char *title)
+{
+	HistoryEntry *e;
+
+	if (g_pos < 0 || g_pos >= g_count)
+		return;
+	e = &g_history[g_pos];
+	strncpy(e->host, host, sizeof(e->host) - 1);
+	e->port = port;
+	e->type = type;
+	strncpy(e->selector, selector, sizeof(e->selector) - 1);
+	if (title && title[0]) {
+		strncpy(e->title, title, sizeof(e->title) - 1);
+		e->title[sizeof(e->title) - 1] = '\0';
+	}
+}
+
+void
+history_drop_last(void)
+{
+	if (g_count > 0)
+		g_count--;
+	if (g_pos >= g_count)
+		g_pos = g_count - 1;
+}
+
+void
+history_set_index(short index)
+{
+	if (index >= -1 && index < g_count)
+		g_pos = index;
+}
+#endif
 
 Boolean
 history_can_back(void)

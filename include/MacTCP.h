@@ -25,6 +25,89 @@
 #include <Types.h>
 #endif
 
+
+/*
+ * Geomys+: newer Retro68 interfaces (multiversal) declare MacTCP too, a
+ * little differently. Ours is the one tcp.c was written for, so once
+ * theirs is read, give these names of our own.
+ */
+#include <Multiverse.h>
+#define GetAddrParamBlock GEO_GetAddrParamBlock
+#define ICMPReport GEO_ICMPReport
+#define StreamPtr GEO_StreamPtr
+#define TCPAbort GEO_TCPAbort
+#define TCPAbortPB GEO_TCPAbortPB
+#define TCPActiveOpen GEO_TCPActiveOpen
+#define TCPClose GEO_TCPClose
+#define TCPClosePB GEO_TCPClosePB
+#define TCPClosing GEO_TCPClosing
+#define TCPConnectionStats GEO_TCPConnectionStats
+#define TCPCreate GEO_TCPCreate
+#define TCPCreatePB GEO_TCPCreatePB
+#define TCPDataArrival GEO_TCPDataArrival
+#define TCPEventCode GEO_TCPEventCode
+#define TCPExtendedStat GEO_TCPExtendedStat
+#define TCPGlobalInfo GEO_TCPGlobalInfo
+#define TCPICMPReceived GEO_TCPICMPReceived
+#define TCPNoCopyRcv GEO_TCPNoCopyRcv
+#define TCPNotifyProcPtr GEO_TCPNotifyProcPtr
+#define TCPNotifyUPP GEO_TCPNotifyUPP
+#define TCPOpenPB GEO_TCPOpenPB
+#define TCPPassiveOpen GEO_TCPPassiveOpen
+#define TCPRcv GEO_TCPRcv
+#define TCPRcvBfrReturn GEO_TCPRcvBfrReturn
+#define TCPReceivePB GEO_TCPReceivePB
+#define TCPRelease GEO_TCPRelease
+#define TCPSend GEO_TCPSend
+#define TCPSendPB GEO_TCPSendPB
+#define TCPStatus GEO_TCPStatus
+#define TCPStatusPB GEO_TCPStatusPB
+#define TCPTerminate GEO_TCPTerminate
+#define TCPULPTimeout GEO_TCPULPTimeout
+#define TCPUrgent GEO_TCPUrgent
+#define TCPiopb GEO_TCPiopb
+#define UDPCreate GEO_UDPCreate
+#define authNameErr GEO_authNameErr
+#define cacheFault GEO_cacheFault
+#define commandTimeout GEO_commandTimeout
+#define connectionClosing GEO_connectionClosing
+#define connectionDoesntExist GEO_connectionDoesntExist
+#define connectionExists GEO_connectionExists
+#define connectionTerminated GEO_connectionTerminated
+#define dnrErr GEO_dnrErr
+#define duplicateSocket GEO_duplicateSocket
+#define inProgress GEO_inProgress
+#define insufficientResources GEO_insufficientResources
+#define invalidBufPtr GEO_invalidBufPtr
+#define invalidLength GEO_invalidLength
+#define invalidRDS GEO_invalidRDS
+#define invalidStreamPtr GEO_invalidStreamPtr
+#define invalidWDS GEO_invalidWDS
+#define ipBadAddr GEO_ipBadAddr
+#define ipBadCnfgErr GEO_ipBadCnfgErr
+#define ipBadLapErr GEO_ipBadLapErr
+#define ipLoadErr GEO_ipLoadErr
+#define ipNoCnfgErr GEO_ipNoCnfgErr
+#define ip_addr GEO_ip_addr
+#define ip_port GEO_ip_port
+#define ipctlGetAddr GEO_ipctlGetAddr
+#define nameSyntaxErr GEO_nameSyntaxErr
+#define noAnsErr GEO_noAnsErr
+#define noNameServer GEO_noNameServer
+#define noResultProc GEO_noResultProc
+#define openFailed GEO_openFailed
+#define outOfMemory GEO_outOfMemory
+#define precedence GEO_precedence
+#define rdsEntry GEO_rdsEntry
+#define streamAlreadyOpen GEO_streamAlreadyOpen
+#define tcp_port GEO_tcp_port
+#define timeoutAction GEO_timeoutAction
+#define timeoutValue GEO_timeoutValue
+#define typeOfService GEO_typeOfService
+#define uppTCPNotifyProcInfo GEO_uppTCPNotifyProcInfo
+#define wdsEntry GEO_wdsEntry
+#undef NewTCPNotifyProc
+
 #if 0
 #ifndef __APPLETALK__
 #include <AppleTalk.h>

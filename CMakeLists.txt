@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.9)
-project(Geomys VERSION 1.3.5)
+project(Geomys VERSION 1.4.0)
 
 # --- Feature flags with defaults (all ON for full preset) ---
 option(GEOMYS_TALKIP       "TCP/IP over LocalTalk with talkip instead of MacTCP (512Ke)" OFF)
@@ -21,6 +21,8 @@ option(GEOMYS_HTML         "Enable HTML tag stripping"          ON)
 option(GEOMYS_TELNET       "Enable telnet connection info"      ON)
 option(GEOMYS_DRAG         "Enable Drag Manager support (System 7.5+)" OFF)
 option(GEOMYS_APPLESCRIPT  "Enable AppleScript support"         OFF)
+option(GEOMYS_SMOLNET      "Enable Finger, Spartan and Nex, and loading animations" ON)
+option(GEOMYS_GEMINI       "Enable Gemini (TLS; needs GEOMYS_SMOLNET)" ON)
 option(GEOMYS_DEBUG        "Enable QA debug keyboard shortcuts"  OFF)
 
 # Maximum simultaneous windows (1 = single-window, zero overhead)
@@ -104,6 +106,29 @@ if(GEOMYS_DRAG)
     list(APPEND GEOMYS_SOURCES src/drag.c)
 endif()
 
+set(GEOMYS_RESOURCES resources/geomys.r)
+if(GEOMYS_GEMINI AND NOT GEOMYS_SMOLNET)
+    message(FATAL_ERROR "GEOMYS_GEMINI needs GEOMYS_SMOLNET")
+endif()
+if(GEOMYS_SMOLNET)
+    list(APPEND GEOMYS_SOURCES
+        src/smolnet/smolnet.c
+        src/smolnet/smolpage.c
+        src/smolnet/smolui.c
+        src/smolnet/loadanim.c
+    )
+    list(APPEND GEOMYS_RESOURCES resources/smolnet.r)
+endif()
+if(GEOMYS_GEMINI)
+    list(APPEND GEOMYS_SOURCES
+        src/smolnet/entropy.c
+        src/smolnet/tofu.c
+        src/smolnet/preffile.c
+    )
+    include(${CMAKE_CURRENT_SOURCE_DIR}/src/tls/sources.cmake)
+    list(APPEND GEOMYS_SOURCES ${GEOMYS_TLS_SOURCES})
+endif()
+
 # talkip: its library replaces src/tcp.c (same _TCP*/_UDP* API, no MacTCP needed)
 if(GEOMYS_TALKIP)
     list(REMOVE_ITEM GEOMYS_SOURCES src/tcp.c)
@@ -117,7 +142,7 @@ if(GEOMYS_TALKIP)
     add_subdirectory(${TALKIP_DIR} talkip)
 endif()
 
-add_application(Geomys ${GEOMYS_SOURCES} resources/geomys.r)
+add_application(Geomys ${GEOMYS_SOURCES} ${GEOMYS_RESOURCES})
 if(GEOMYS_TALKIP)
     target_link_libraries(Geomys talkip)
 endif()
@@ -127,6 +152,10 @@ target_include_directories(Geomys PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+
+if(GEOMYS_GEMINI)
+    target_include_directories(Geomys PRIVATE ${GEOMYS_TLS_INCLUDES})
+endif()
 
 # --- Pass all flags to C code as compile definitions ---
 target_compile_definitions(Geomys PRIVATE
@@ -149,6 +178,8 @@ target_compile_definitions(Geomys PRIVATE
     $<$<BOOL:${GEOMYS_TELNET}>:GEOMYS_TELNET>
     $<$<BOOL:${GEOMYS_DRAG}>:GEOMYS_DRAG>
     $<$<BOOL:${GEOMYS_APPLESCRIPT}>:GEOMYS_APPLESCRIPT>
+    $<$<BOOL:${GEOMYS_SMOLNET}>:GEOMYS_SMOLNET>
+    $<$<BOOL:${GEOMYS_GEMINI}>:GEOMYS_GEMINI>
     $<$<BOOL:${GEOMYS_DEBUG}>:GEOMYS_DEBUG>
     GEOMYS_MAX_WINDOWS=${GEOMYS_MAX_WINDOWS}
     CACHE_MAX=${CACHE_MAX}

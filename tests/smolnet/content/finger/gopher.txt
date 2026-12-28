@@ -1,0 +1,4 @@
+Login: gopher                           Name: G. Burrows
+Directory: /home/gopher                 Shell: /bin/dig
+Plan:
+Dig. Then dig some more.

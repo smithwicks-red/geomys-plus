@@ -1,0 +1,12 @@
+# Geomys+ test spartan
+=> {GOPHER}/ Gopher home
+=> {GEMINI}/ Gemini home
+=> {FINGER}/ Finger
+=> {NEX}/ Nex home
+
+=> long A longer page
+=> text Plain text
+=> redirect Redirect
+=: echo Send some text to be echoed
+=> missing 4: client error
+=> broken 5: server error

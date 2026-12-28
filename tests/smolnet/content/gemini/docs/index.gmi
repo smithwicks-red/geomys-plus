@@ -1,0 +1,6 @@
+# Docs
+=> page A page beside this one
+=> ./page The same, with a dot
+=> ../long Up to the long page
+=> .. Parent directory
+=> / Home

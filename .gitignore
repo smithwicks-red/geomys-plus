@@ -23,7 +23,9 @@ tools/blank_100MB_HFS.dsk
 
 # Test artifacts
 /screenshots/
-tests/
+tests/*
+!tests/smolnet/
+tests/smolnet/anim/out/
 QA-PLAN.md
 
 # Claude Code
