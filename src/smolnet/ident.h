@@ -4,7 +4,8 @@
  * An identity is a key and a certificate with a name in it. A capsule
  * knows a returning visitor by it, without passwords. One is only ever
  * shown where the user said so: a host and port, and a path with all
- * below it. Any other address is told that there is none.
+ * below it. Any other address is told that there is none. So is a server
+ * whose certificate isn't the one it had when the user chose.
  */
 #ifndef IDENT_H
 #define IDENT_H
@@ -31,6 +32,7 @@ typedef struct {
 	unsigned short  spare;
 	char            host[64];
 	char            path[IDENT_PATH_LEN];   /* starts and ends with '/' */
+	unsigned char   server[32];     /* SHA-256 of its certificate */
 } IdentSite;
 
 typedef struct {
@@ -63,7 +65,10 @@ const Ident *ident_table_get(const IdentTable *t, unsigned long id);
 short ident_table_add(IdentTable *t, const Ident *e, unsigned long *id);
 /* Replaces what was set for that path and everything below it */
 short ident_table_bind(IdentTable *t, unsigned long id, const char *host,
-    unsigned short port, const char *path);
+    unsigned short port, const char *path, const unsigned char *server);
+/* The user trusts a server's new certificate. Returns how many changed. */
+short ident_table_trust(IdentTable *t, const char *host,
+    unsigned short port, const unsigned char *server);
 void  ident_table_unbind(IdentTable *t, short site);
 void  ident_table_delete(IdentTable *t, unsigned long id);
 /* The part of the capsule a page belongs to: "/~gus/" on a shared host,
@@ -73,10 +78,14 @@ void  ident_scope(const char *selector, char *path, short size);
 #ifndef SMOL_HOST_TEST
 /* Mac part: "Geomys+ Identities" in the Preferences folder. */
 
-/* The identity to show at an address, copied to *e. Wipe it after use.
+/* The identity to show at an address, copied to *e, and the certificate
+ * of the server it is meant for. Wipe *e after use.
  * IDENT_NONE costs no disk access as long as there are no identities. */
 short ident_lookup(const char *host, unsigned short port,
-    const char *selector, Ident *e);
+    const char *selector, Ident *e, unsigned char server[32]);
+/* As ident_table_trust, and saves */
+void ident_trust(const char *host, unsigned short port,
+    const unsigned char *server);
 /* The whole table, for dialogs: NewPtr'd, or NULL and *why. */
 IdentTable *ident_load(short *why);
 short ident_save(IdentTable *t);

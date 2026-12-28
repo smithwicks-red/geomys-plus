@@ -24,8 +24,9 @@ Open Transport provides.
   user picks one when a capsule answers 60, 61 or 62, for the whole
   capsule or one folder, and it is shown nowhere else: not after a
   redirect to another server, and not to a server whose own certificate
-  isn't the one we remember. A server met for the first time is told
-  there is none; once remembered, we connect again. Making a key asks
+  isn't the one it had when the user chose. If that changed we ask, even
+  if the list of known sites has forgotten the server; once the user
+  trusts it, we connect again. Making a key asks
   for mouse movement first (see `entropy.c` for why). Keys are stored
   unencrypted in "Geomys+ Identities"; a damaged file is never written
   over. `tests/smolnet/identity_server.py` is a capsule to try it on.

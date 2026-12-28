@@ -65,6 +65,7 @@ typedef struct SmolFetch {
 	Boolean     cert_unsure;    /* asking because our list is damaged */
 	Boolean     id_retry;       /* connected again to show who we are */
 	char        id_name[32];    /* identity for this address, or "" */
+	unsigned char id_server[32]; /* and the server it is meant for */
 	short       plain_len, plain_off;
 	char        plain[1024];
 #endif

@@ -299,7 +299,7 @@ new_dialog(DialogPtr dlg, Ident *e)
 	static char text[256];
 	static unsigned char seed[ENTROPY_SEED_LEN];
 	size_t len;
-	short item, n;
+	short item = 0, n;
 	int err;
 
 	setup_default_button_outline(dlg, 5);
@@ -413,14 +413,14 @@ ident_new(IdentTable *t)
 
 short
 ident_ask(const SmolURL *url, short status, const char *meta,
-    const char *shown)
+    const char *shown, const unsigned char *server)
 {
 	static char text[256], words[100];
 	static char path[IDENT_PATH_LEN];
 	Str255 title;
 	IdentTable *t;
 	DialogPtr dlg;
-	short item, why, row, done = 0, type;
+	short item = 0, why, row, done = 0, type;
 	Boolean part = false;
 	Handle h;
 	Rect r;
@@ -514,7 +514,7 @@ ident_ask(const SmolURL *url, short status, const char *meta,
 		} while (item != 2 && (item != 1 || row < 0));
 		if (item == 1) {
 			why = ident_table_bind(t, t->e[row].id, url->host,
-			    url->port, part ? path : "/");
+			    url->port, part ? path : "/", server);
 			if (why == IDENT_OK)
 				why = ident_save(t);
 			if (why == IDENT_OK)
@@ -600,7 +600,7 @@ ident_manage(void)
 	static char text[256];
 	IdentTable *t;
 	DialogPtr dlg;
-	short item, row, site, why;
+	short item = 0, row, site, why;
 	GrafPtr save;
 
 	InitCursor();

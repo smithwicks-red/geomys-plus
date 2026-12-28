@@ -93,16 +93,15 @@ void loadanim_tick(WindowPtr w) { (void)w; g_anim_ticks++; }
 
 /* ---- Trust ---- */
 static int g_tofu = TOFU_NEW;
-static int g_known;             /* do we know the server already? */
-static unsigned char g_fp[32];
+static unsigned char g_fp[32];  /* the server the identity is for */
+static unsigned char g_seen[32];
 short tofu_check(const char *h, unsigned short p, const unsigned char *fp)
 {
 	static unsigned char zero[32];
 
 	(void)h; (void)p;
 	CHECK(fp && memcmp(fp, zero, 32), "no fingerprint");
-	memcpy(g_fp, fp, 32);
-	g_known = g_tofu == TOFU_NEW || g_tofu == TOFU_SAME;
+	memcpy(g_seen, fp, 32);
 	return (short)g_tofu;
 }
 /* ---- Identities: one, for one host, port and folder ---- */
@@ -111,20 +110,15 @@ static const char *g_id_path;
 static unsigned short g_id_port;
 
 short ident_lookup(const char *h, unsigned short p, const char *sel,
-    Ident *e)
+    Ident *e, unsigned char *server)
 {
 	(void)h;
 	if (!g_id_path || p != g_id_port ||
 	    strncmp(sel, g_id_path, strlen(g_id_path)))
 		return IDENT_NONE;
 	*e = g_ident;
+	memcpy(server, g_fp, 32);
 	return IDENT_OK;
-}
-short tofu_known(const char *h, unsigned short p, unsigned char *fp)
-{
-	(void)h; (void)p;
-	memcpy(fp, g_fp, 32);
-	return (short)g_known;
 }
 void entropy_seed(unsigned char *out)
 {
@@ -631,36 +625,33 @@ identity_tests(void)
 	    !strcmp(gs->smol->meta, "Members only"), "asks");
 	/* the user picks one: main.c starts the page again */
 	g_id_path = "/app/";
+	memcpy(g_fp, stls_cert_sha256(gs->smol->tls), 32);
 	smol_restart(gs, &gs->smol->url);
 	run();
 	HAS("Welcome back, Gus");
 	CHECK(strstr(status(), "as Gus") != 0, "%s", status());
 	end();
 
-	/* a server we don't know yet: told nothing, then remembered, and
-	 * only then shown who we are */
-	g_known = 0;
-	n = g_opens;
-	GO("/app/deep/room");
-	HAS("Welcome back, Gus");
-	CHECK(g_opens - n >= 2, "connected %d times", g_opens - n);
-	end();
-	/* changed certificate: nothing until the user trusts it */
-	g_tofu = TOFU_CHANGED;
-	g_known = 1;
-	memset(g_fp, 7, 32);
-	GO("/app/");
-	CHECK(gs->smol->ask == SMOL_ASK_CERT &&
-	    stls_identity_state(gs->smol->tls) == STLS_ID_WITHHELD,
-	    "impostor sees nothing");
+	/* The server has another certificate. Whether the list of sites
+	 * noticed, forgot the site or says all is well: the user is asked,
+	 * and nobody is shown anything before that. */
+	for (n = 0; n < 3; n++) {
+		g_tofu = n == 0 ? TOFU_CHANGED : n == 1 ? TOFU_NEW :
+		    TOFU_SAME;
+		memset(g_fp, 7, 32);
+		GO("/app/deep/room");
+		CHECK(gs->smol->ask == SMOL_ASK_CERT &&
+		    stls_identity_state(gs->smol->tls) == STLS_ID_WITHHELD,
+		    "impostor sees nothing, %d", n);
+		g_tofu = TOFU_SAME;
+		memcpy(g_fp, stls_cert_sha256(gs->smol->tls), 32);
+		gs->smol->cert_ok = true;
+		gs->smol->ask = 0;
+		run();
+		HAS("Welcome back, Gus");
+		end();
+	}
 	g_tofu = TOFU_SAME;
-	gs->smol->cert_ok = true;
-	gs->smol->ask = 0;
-	g_known = 1;
-	memcpy(g_fp, stls_cert_sha256(gs->smol->tls), 32);
-	run();
-	HAS("Welcome back, Gus");
-	end();
 
 	/* outside the folder, and on the other port, we are strangers */
 	GO("/");
@@ -682,11 +673,18 @@ identity_tests(void)
 	CHECK(gs->smol->ask == SMOL_ASK_IDENT && gs->smol->status == 62,
 	    "62");
 	end();
-	/* never known (the list can't be written): no endless loop */
-	g_tofu = TOFU_UNSAVED;
-	g_known = 0;
+	/* trusted, but it could not be saved: no endless loop */
+	memset(g_fp, 7, 32);
 	GO("/");
+	CHECK(gs->smol->ask == SMOL_ASK_CERT, "asks");
+	n = g_opens;
+	for (len = 0; len < 5 && gs->smol && gs->smol->ask; len++) {
+		gs->smol->cert_ok = true;
+		gs->smol->ask = 0;
+		run();
+	}
 	HAS("You are a stranger");
+	CHECK(len == 2, "asked %d times", (int)len);
 	end();
 }
 #endif

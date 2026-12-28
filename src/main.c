@@ -67,6 +67,7 @@
 #include "smolnet/entropy.h"
 #include "smolnet/tofu.h"
 #include "smolnet/identui.h"
+#include "smolnet/ident.h"
 #endif
 
 /* Globals */
@@ -1637,13 +1638,16 @@ smol_answer(SmolFetch *f)
 		}
 		f->cert_unsaved = (tofu_trust(f->url.host, f->url.port,
 		    stls_cert_sha256(f->tls)) != TOFU_SAME);
+		ident_trust(f->url.host, f->url.port,
+		    stls_cert_sha256(f->tls));
 		f->cert_ok = true;
 		f->ask = SMOL_ASK_NONE;
 		break;
 	case SMOL_ASK_IDENT:
 		loadanim_stop(g_window);
 		url = f->url;
-		n = ident_ask(&url, f->status, f->meta, f->id_name);
+		n = ident_ask(&url, f->status, f->meta, f->id_name,
+		    stls_cert_sha256(f->tls));
 		back_to_window();
 		if (n)
 			smol_go_on(&url);

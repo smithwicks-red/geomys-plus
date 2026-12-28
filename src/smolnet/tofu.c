@@ -228,31 +228,6 @@ tofu_check(const char *host, unsigned short port, const unsigned char *fp)
 }
 
 short
-tofu_known(const char *host, unsigned short port,
-    unsigned char fp[TOFU_FP_LEN])
-{
-	static const unsigned char none[TOFU_FP_LEN];
-	const TofuEntry *e = session_find(host, port);
-	TofuTable *t = 0L;
-	short i;
-
-	if (!e) {
-		t = load_table();
-		if (!t)
-			return 0;
-		(void)tofu_table_check(t, host, port, none, &i);
-		if (i >= 0)
-			e = &t->e[i];
-	}
-	if (e)
-		memcpy(fp, e->fp, TOFU_FP_LEN);
-	i = (e != 0L);
-	if (t)
-		DisposePtr((Ptr)t);
-	return i;
-}
-
-short
 tofu_trust(const char *host, unsigned short port, const unsigned char *fp)
 {
 	TofuTable *t = load_table();

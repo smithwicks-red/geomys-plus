@@ -248,6 +248,7 @@ std_dlg_filter(DialogPtr dlg, EventRecord *evt, short *item)
 
 			InsetRect(&limit, 4, 4);
 			DragWindow(win, evt->where, &limit);
+			*item = 0;      /* not the last button again */
 			return true;
 		}
 	}

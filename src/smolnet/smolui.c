@@ -30,7 +30,10 @@ smol_to_mac(const char *src, char *dst, short size)
 	short len = (short)strlen(src), n;
 
 	if (len > size - 1)
-		len = size - 1;
+		/* don't cut a character in half */
+		for (len = size - 1; len > 0 &&
+		    ((unsigned char)src[len] & 0xC0) == 0x80; len--)
+			;
 	n = utf8_transcode_line(dst, size - 1, src, len, 1);
 	if (n < 0) {
 		memcpy(dst, src, len);

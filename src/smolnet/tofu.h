@@ -52,9 +52,6 @@ void tofu_table_put(TofuTable *t, const char *host, unsigned short port,
  * that aren't found are TOFU_UNSURE until Geomys+ quits. */
 short tofu_check(const char *host, unsigned short port,
     const unsigned char *fp);
-/* The certificate we remember for a server. 0 = none. */
-short tofu_known(const char *host, unsigned short port,
-    unsigned char fp[TOFU_FP_LEN]);
 /* The user accepted a certificate. Returns TOFU_SAME, or
  * TOFU_UNSAVED if it will be asked again next time. */
 short tofu_trust(const char *host, unsigned short port,

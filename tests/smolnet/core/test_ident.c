@@ -9,6 +9,7 @@ static int fails;
 	printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
 static IdentTable *t;
+static const unsigned char S[32] = { 1 }, S2[32] = { 2 };
 
 /* Name shown at an address, or "" */
 static const char *
@@ -55,7 +56,7 @@ main(void)
 	bob = add("Bob");
 	IS(at("a.org", 1965, "/"), "");
 
-	CHECK(ident_table_bind(t, gus, "a.org", 1965, "/app/") == IDENT_OK);
+	CHECK(ident_table_bind(t, gus, "a.org", 1965, "/app/", S) == IDENT_OK);
 	IS(at("a.org", 1965, "/app/"), "Gus");
 	IS(at("a.org", 1965, "/app"), "Gus");
 	IS(at("a.org", 1965, "/app?x"), "Gus");
@@ -69,20 +70,39 @@ main(void)
 	IS(at("a.org.evil.org", 1965, "/app/"), "");
 
 	/* the closest one wins; a wider choice replaces those inside */
-	CHECK(ident_table_bind(t, bob, "a.org", 1965, "/app/bob/") == 0);
+	CHECK(ident_table_bind(t, bob, "a.org", 1965, "/app/bob/", S) == 0);
 	IS(at("a.org", 1965, "/app/bob/1"), "Bob");
 	IS(at("a.org", 1965, "/app/1"), "Gus");
-	CHECK(ident_table_bind(t, bob, "a.org", 1965, "/") == 0);
+	CHECK(ident_table_bind(t, bob, "a.org", 1965, "/", S) == 0);
 	CHECK(t->sites == 1);
 	IS(at("a.org", 1965, "/app/1"), "Bob");
 	IS(at("a.org", 1965, ""), "Bob");
 	IS(at("b.org", 1965, "/"), "");
 
+	/* tricks with encoded dots and slashes */
+	CHECK(ident_table_bind(t, gus, "s.org", 1965, "/~gus/", S) == 0);
+	IS(at("s.org", 1965, "/~gus/a%20b?%2e"), "Gus");
+	IS(at("s.org", 1965, "/~gus/%2e%2e/~eve/log"), "");
+	IS(at("s.org", 1965, "/~gus/.%2E/~eve/log"), "");
+	IS(at("s.org", 1965, "/~gus/..%2f~eve/log"), "");
+	IS(at("a.org", 1965, "/x%2Fy"), "Bob");
+	IS(scope("/~gus/x%2fy"), "/");
+
+	/* a new certificate, for one server only */
+	CHECK(ident_table_trust(t, "s.org", 1965, S) == 0);
+	CHECK(ident_table_trust(t, "s.org", 1965, S2) == 1);
+	CHECK(!memcmp(t->s[ident_table_find(t, "s.org", 1965,
+	    "/~gus/")].server, S2, 32));
+	CHECK(!memcmp(t->s[ident_table_find(t, "a.org", 1965,
+	    "/")].server, S, 32));
+	ident_table_unbind(t, ident_table_find(t, "s.org", 1965, "/~gus/"));
+	CHECK(t->sites == 1);
+
 	/* bad input */
-	CHECK(ident_table_bind(t, 99, "a.org", 1965, "/") == IDENT_NONE);
-	CHECK(ident_table_bind(t, gus, "a.org", 1965, "app/") != IDENT_OK);
-	CHECK(ident_table_bind(t, gus, "a.org", 1965, "/app") != IDENT_OK);
-	CHECK(ident_table_bind(t, gus, "a.org", 1965, "") != IDENT_OK);
+	CHECK(ident_table_bind(t, 99, "a.org", 1965, "/", S) == IDENT_NONE);
+	CHECK(ident_table_bind(t, gus, "a.org", 1965, "app/", S) != IDENT_OK);
+	CHECK(ident_table_bind(t, gus, "a.org", 1965, "/app", S) != IDENT_OK);
+	CHECK(ident_table_bind(t, gus, "a.org", 1965, "", S) != IDENT_OK);
 	CHECK(t->sites == 1);
 
 	/* full: refuses, but replacing still works */
@@ -90,10 +110,10 @@ main(void)
 		char h[20];
 
 		sprintf(h, "h%d.org", i);
-		CHECK(ident_table_bind(t, gus, h, 1965, "/") == IDENT_OK);
+		CHECK(ident_table_bind(t, gus, h, 1965, "/", S) == IDENT_OK);
 	}
-	CHECK(ident_table_bind(t, gus, "x.org", 1965, "/") == IDENT_FULL);
-	CHECK(ident_table_bind(t, gus, "a.org", 1965, "/") == IDENT_OK);
+	CHECK(ident_table_bind(t, gus, "x.org", 1965, "/", S) == IDENT_FULL);
+	CHECK(ident_table_bind(t, gus, "a.org", 1965, "/", S) == IDENT_OK);
 	IS(at("a.org", 1965, "/"), "Gus");
 	ident_table_seal(t);
 	CHECK(ident_table_ok(t, sizeof(*t)));

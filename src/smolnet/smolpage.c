@@ -437,6 +437,10 @@ got_header(GopherState *gs, SmolFetch *f)
 		return false;
 	case 6:
 		conn_close(&gs->conn);
+#ifdef GEOMYS_GEMINI
+		if (stls_identity_state(f->tls) != STLS_ID_SHOWN)
+			f->id_name[0] = '\0';
+#endif
 		f->ask = SMOL_ASK_IDENT;
 		return false;
 	default:
@@ -558,25 +562,23 @@ on_yield(void *ctx)
 
 /*
  * If the user chose an identity for this address, have it ready. It is
- * tied to the certificate we know the server by. On a first meeting, or
- * when that certificate changed, the server is told there is none; once
- * it is trusted, pump_tls() connects again.
+ * tied to the certificate the server had then. If it comes with another
+ * one it is told there is none, and check_cert() asks the user; once
+ * trusted, pump_tls() connects again.
  */
 static Boolean
 set_identity(SmolFetch *f)
 {
 	static Ident id;
-	unsigned char fp[TOFU_FP_LEN];
 	Boolean ok = true;
 
 	f->id_name[0] = '\0';
 	switch (ident_lookup(f->url.host, f->url.port, f->url.selector,
-	    &id)) {
+	    &id, f->id_server)) {
 	case IDENT_OK:
 		strcpy(f->id_name, id.name);
-		if (tofu_known(f->url.host, f->url.port, fp))
-			ok = stls_set_identity(f->tls, id.key, id.cert,
-			    id.cert_len, fp) != 0;
+		ok = stls_set_identity(f->tls, id.key, id.cert,
+		    id.cert_len, f->id_server) != 0;
 		memset(&id, 0, sizeof(id));
 		break;
 	case IDENT_NOMEM:
@@ -584,6 +586,14 @@ set_identity(SmolFetch *f)
 		break;
 	}
 	return ok;
+}
+
+/* Is there an identity here, but for a different certificate? */
+static Boolean
+other_server(const SmolFetch *f)
+{
+	return f->id_name[0] && memcmp(f->id_server,
+	    stls_cert_sha256(f->tls), sizeof(f->id_server)) != 0;
 }
 
 static Boolean
@@ -644,6 +654,12 @@ check_cert(GopherState *gs, SmolFetch *f)
 		f->cert_new = true;
 		break;
 	}
+	/* The list of known sites forgets, an identity doesn't */
+	if (other_server(f)) {
+		f->cert_unsure = false;
+		f->ask = SMOL_ASK_CERT;
+		return;
+	}
 	f->cert_ok = true;
 }
 
@@ -696,7 +712,7 @@ pump_tls(GopherState *gs, SmolFetch *f)
 				if (f->ask)
 					return changed;
 			}
-			if (f->id_name[0] && !f->id_retry &&
+			if (other_server(f) && !f->id_retry &&
 			    stls_identity_state(f->tls) == STLS_ID_WITHHELD) {
 				f->id_retry = true;
 				say(f, "Connecting again as %.31s\311",
