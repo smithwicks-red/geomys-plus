@@ -1,0 +1,11 @@
+Geomys+ test nex station
+
+=> {GOPHER}/ Gopher home
+=> {GEMINI}/ Gemini home
+=> {FINGER}/ Finger
+=> {SPARTAN}/ Spartan home
+
+=> station/ The station (a directory)
+=> timetable.txt Timetable
+=> {NEX}/station/ The station, absolute
+=> nothing Not there

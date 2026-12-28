@@ -1,0 +1,7 @@
+Login     Name                 Idle
+gopher    G. Burrows           digging
+gemini    Capsule Seven        in orbit
+pointer   Hand E. Finger          0:01
+
+finger one of them, or see:
+{GOPHER}/  {GEMINI}/  {SPARTAN}/  {NEX}/

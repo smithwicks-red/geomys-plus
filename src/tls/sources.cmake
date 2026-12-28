@@ -1,0 +1,78 @@
+# src/tls/sources.cmake - TLS client for Gemini (see README.md)
+#
+# Paths are relative to the repository root. Usage:
+#   include(src/tls/sources.cmake)
+#   list(APPEND GEOMYS_SOURCES ${GEOMYS_TLS_SOURCES})
+#   target_include_directories(Geomys PRIVATE ${GEOMYS_TLS_INCLUDES})
+# tests/smolnet/tls/run_tests.sh reads this list too.
+set(GEOMYS_TLS_INCLUDES
+    src/tls
+    src/tls/bearssl/inc
+    src/tls/bearssl/src
+)
+set(GEOMYS_TLS_SOURCES
+    src/tls/bearssl/src/aead/gcm.c
+    src/tls/bearssl/src/codec/ccopy.c
+    src/tls/bearssl/src/codec/dec32be.c
+    src/tls/bearssl/src/codec/dec64be.c
+    src/tls/bearssl/src/codec/enc32be.c
+    src/tls/bearssl/src/codec/enc64be.c
+    src/tls/bearssl/src/ec/ec_all_m15.c
+    src/tls/bearssl/src/ec/ec_c25519_m15.c
+    src/tls/bearssl/src/ec/ec_keygen.c
+    src/tls/bearssl/src/ec/ec_p256_m15.c
+    src/tls/bearssl/src/ec/ec_prime_i15.c
+    src/tls/bearssl/src/ec/ec_pubkey.c
+    src/tls/bearssl/src/ec/ec_secp256r1.c
+    src/tls/bearssl/src/ec/ec_secp384r1.c
+    src/tls/bearssl/src/ec/ec_secp521r1.c
+    src/tls/bearssl/src/ec/ecdsa_atr.c
+    src/tls/bearssl/src/ec/ecdsa_i15_bits.c
+    src/tls/bearssl/src/ec/ecdsa_i15_vrfy_asn1.c
+    src/tls/bearssl/src/ec/ecdsa_i15_vrfy_raw.c
+    src/tls/bearssl/src/hash/mgf1.c
+    src/tls/bearssl/src/hash/multihash.c
+    src/tls/bearssl/src/hash/sha2big.c
+    src/tls/bearssl/src/hash/sha2small.c
+    src/tls/bearssl/src/int/i15_add.c
+    src/tls/bearssl/src/int/i15_bitlen.c
+    src/tls/bearssl/src/int/i15_decmod.c
+    src/tls/bearssl/src/int/i15_decode.c
+    src/tls/bearssl/src/int/i15_decred.c
+    src/tls/bearssl/src/int/i15_encode.c
+    src/tls/bearssl/src/int/i15_fmont.c
+    src/tls/bearssl/src/int/i15_iszero.c
+    src/tls/bearssl/src/int/i15_modpow.c
+    src/tls/bearssl/src/int/i15_montmul.c
+    src/tls/bearssl/src/int/i15_muladd.c
+    src/tls/bearssl/src/int/i15_ninv15.c
+    src/tls/bearssl/src/int/i15_rshift.c
+    src/tls/bearssl/src/int/i15_sub.c
+    src/tls/bearssl/src/int/i15_tmont.c
+    src/tls/bearssl/src/mac/hmac.c
+    src/tls/bearssl/src/rand/hmac_drbg.c
+    src/tls/bearssl/src/rsa/rsa_i15_pkcs1_vrfy.c
+    src/tls/bearssl/src/rsa/rsa_i15_pss_vrfy.c
+    src/tls/bearssl/src/rsa/rsa_i15_pub.c
+    src/tls/bearssl/src/rsa/rsa_pkcs1_sig_unpad.c
+    src/tls/bearssl/src/rsa/rsa_pss_sig_unpad.c
+    src/tls/bearssl/src/ssl/prf.c
+    src/tls/bearssl/src/ssl/prf_sha256.c
+    src/tls/bearssl/src/ssl/prf_sha384.c
+    src/tls/bearssl/src/ssl/ssl_client.c
+    src/tls/bearssl/src/ssl/ssl_engine.c
+    src/tls/bearssl/src/ssl/ssl_hs_client.c
+    src/tls/bearssl/src/ssl/ssl_rec_chapol.c
+    src/tls/bearssl/src/ssl/ssl_rec_gcm.c
+    src/tls/bearssl/src/symcipher/aes_big_ctr.c
+    src/tls/bearssl/src/symcipher/aes_big_enc.c
+    src/tls/bearssl/src/symcipher/aes_common.c
+    src/tls/bearssl/src/symcipher/chacha20_ct.c
+    src/tls/bearssl/src/symcipher/poly1305_ctmul32.c
+    src/tls/smol_cert.c
+    src/tls/smol_ed25519.c
+    src/tls/smol_selftest.c
+    src/tls/smol_sym.c
+    src/tls/smol_tls.c
+    src/tls/smol_tls13.c
+)

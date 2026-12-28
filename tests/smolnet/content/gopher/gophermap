@@ -1,0 +1,13 @@
+Geomys+ test gopher hole
+
+0About this server	/about.txt
+1This menu again	/
+7Search (echoes the query)	/search
+IA picture	/picture.gif
+3An error line	/nothing
+
+Elsewhere
+hGemini	URL:{GEMINI}/
+hFinger	URL:{FINGER}/
+hSpartan	URL:{SPARTAN}/
+hNex	URL:{NEX}/
