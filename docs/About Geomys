@@ -21,7 +21,7 @@ Geomys+ is built by AI (Claude Code), directed and
 tested by smithwicks-red.
 
 On System 7 with Color QuickDraw, Geomys+ supports
-256-color rendering with 14 built-in themes. Color
+256-color rendering with 16 built-in themes. Color
 is detected automatically at runtime.
 
 
@@ -150,9 +150,10 @@ Features
     bar that changes based on browser state
   - Status bar with hover hints showing URIs and
     file info
-  - 14 themes including Light, Dark, Solarized,
+  - 16 themes including Light, Dark, Solarized,
     TokyoNight, Dracula, Nord, Monokai, Gruvbox,
-    Amber CRT, System 7, Green Screen, Classic
+    Amber CRT, System 7, Green Screen, Classic,
+    Claude, Smithwicks
   - Find in Page (Cmd-F) with Find Again (Cmd-G)
   - Print support (Cmd-P) via Printing Manager;
     long text lines wrap to the paper width
@@ -413,6 +414,8 @@ page and display settings.
     System 7      Macintosh System 7 CLUT colors
     Green Screen  Green-on-black CRT aesthetic
     Classic       1990s web browser colors
+    Claude        Claude orange, white text
+    Smithwicks    Red ale and foam
 
   Show Details
   ~~~~~~~~~~~~

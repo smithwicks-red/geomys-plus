@@ -10,6 +10,11 @@
 #define LOADANIM_SPARTAN  3   /* a sword, light glinting off it */
 #define LOADANIM_NEX      4   /* night express train */
 
+/* Surprises that belong to a theme */
+#define LOADANIM_PINT     5   /* Smithwicks: a pint being poured */
+#define LOADANIM_STAR     6   /* Claude: a twinkling star */
+#define LOADANIM_KINDS    7
+
 /* Pure part (host-testable, no Toolbox): the text of one frame. */
 #define LOADANIM_ROWS    10   /* tallest kind; see loadanim_rows() */
 #define LOADANIM_COLS    40
@@ -22,6 +27,12 @@ short loadanim_rows(short kind);
 short loadanim_frames(short kind);
 /* Frames of one pass: what a page waits for before it shows. */
 short loadanim_pass(short kind);
+
+/* Which picture for this load: kind, or now and then the theme's special
+ * one (-1: it has none). dice is any number that changes, as TickCount. */
+short loadanim_pick(short kind, short special, unsigned long dice);
+/* The next pick is the special one: a theme was just chosen. */
+void loadanim_surprise_next(void);
 
 #ifndef LOADANIM_HOST
 #include <Windows.h>

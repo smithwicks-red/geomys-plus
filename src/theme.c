@@ -29,6 +29,8 @@
 #include "themes/classic.h"
 #include "themes/monokai.h"
 #include "themes/gruvbox.h"
+#include "themes/claude.h"
+#include "themes/smithwicks.h"
 #endif
 
 /* Theme table — mono themes first, color themes after */
@@ -48,6 +50,8 @@ static const ThemeColors *theme_table[] = {
 	&theme_classic,
 	&theme_monokai,
 	&theme_gruvbox,
+	&theme_claude,
+	&theme_smithwicks,
 #endif
 };
 

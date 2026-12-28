@@ -39,7 +39,7 @@ check_frame(int k, int f)
 			check(c >= 0x20 && c < 0x7F, "printable", k, f);
 			marks += c != ' ';
 			check(r < loadanim_rows((short)k) || c == ' ' || k < 0 ||
-			    k > LOADANIM_NEX, "row past the end", k, f);
+			    k >= LOADANIM_KINDS, "row past the end", k, f);
 		}
 	}
 	check(marks > 0, "blank frame", k, f);
@@ -53,7 +53,7 @@ main(int argc, char **argv)
 	int k, f, r, n;
 
 	if (argc > 1 && !strcmp(argv[1], "dump")) {
-		for (k = 0; k <= LOADANIM_NEX; k++)
+		for (k = 0; k < LOADANIM_KINDS; k++)
 			for (f = 0; f < loadanim_frames((short)k); f++) {
 				loadanim_frame((short)k, (short)f, a);
 				printf("#%d %d %d\n", k, f, loadanim_rows((short)k));
@@ -63,7 +63,7 @@ main(int argc, char **argv)
 		return 0;
 	}
 
-	for (k = 0; k <= LOADANIM_NEX; k++) {
+	for (k = 0; k < LOADANIM_KINDS; k++) {
 		n = loadanim_frames((short)k);
 		check(n >= 12 && n <= 64, "loop length", k, 0);
 		for (f = 0; f < 4 * n; f++) {
@@ -76,6 +76,32 @@ main(int argc, char **argv)
 		check_frame(k, 32767);
 		check_frame(k, -32768);
 		check_frame(k, -1);
+	}
+	{
+		/* surprises: on the first load, about 1 in 5, spaced out */
+		unsigned long dice = 12345;
+		int hits = 0, gap = 0, lo = 99, hi = 0;
+
+		loadanim_surprise_next();
+		check(loadanim_pick(1, 5, 7) == 5, "first pick", 5, 0);
+		for (f = 0; f < 100000; f++) {
+			dice = dice * 1103515245UL + 12345UL;
+			dice &= 0xFFFFFFFFUL;
+			if (loadanim_pick(1, 5, dice >> 8) == 5) {
+				hits++;
+				if (gap < lo)
+					lo = gap;
+				if (gap > hi)
+					hi = gap;
+				gap = 0;
+			} else
+				gap++;
+		}
+		printf("surprises: 1 in %.1f, %d to %d plain loads between\n",
+		    100000.0 / hits, lo, hi);
+		check(lo >= 2 && hi <= 8, "spacing", 5, 0);
+		for (f = 0; f < 50; f++)
+			check(loadanim_pick(2, -1, f) == 2, "no special", 2, f);
 	}
 	check_frame(-1, 0);
 	check_frame(99, 5);

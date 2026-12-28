@@ -32,8 +32,8 @@ Links between them just work, also from a Gopher menu's `URL:` items. Web links 
 | **A Gemini page** | **Headings, lists, quotes and art** |
 | ![The alert for a changed certificate](docs/screenshots/plus-cert-changed.png) | ![The five loading animations](docs/screenshots/plus-loading.gif) |
 | **A changed certificate asks first** | **While you wait** (drawn on a modern computer) |
-| ![The About panel](docs/screenshots/plus-about.png) | |
-| **About Geomys+** | |
+| ![The About panel](docs/screenshots/plus-about.png) | ![A pint being poured in the Smithwicks theme](docs/screenshots/plus-smithwicks.png) |
+| **About Geomys+** | **The Smithwicks theme, now and then** |
 
 The screenshots were taken in the [Executor 2000](https://github.com/autc04/executor) emulator. The pictures below are from the original Geomys.
 
@@ -88,7 +88,7 @@ Geomys+ keeps its own preferences and has its own creator code, so it can live n
 - Find in Page, browsing history, Save Page As, Print
 
 **Display**
-- 14 built-in [themes](#themes) with 256-color support on System 7 ([create your own](docs/THEMES.md))
+- 16 built-in [themes](#themes) with 256-color support on System 7 ([create your own](docs/THEMES.md))
 - 8 fonts with size selection (9, 10, 12, 14)
 - Horizontal scrolling, or Wrap Long Lines for text pages (Options menu)
 - Double-buffered rendering with SICN/cicn icons
@@ -130,7 +130,7 @@ Geomys+ keeps its own preferences and has its own creator code, so it can live n
 
 ## Themes
 
-Geomys+ ships with 14 built-in themes selectable from Options > Theme. Each window can have its own theme - changing the theme applies only to the active window, and new windows inherit the active window's theme.
+Geomys+ ships with 16 built-in themes selectable from Options > Theme. Each window can have its own theme - changing the theme applies only to the active window, and new windows inherit the active window's theme.
 
 | Theme | Type | Description |
 |-------|------|-------------|
@@ -146,6 +146,10 @@ Geomys+ ships with 14 built-in themes selectable from Options > Theme. Each wind
 | [Classic](src/themes/classic.h) | Color | 1990s web browser colors. |
 | [Monokai](src/themes/monokai.h) | Color | Dark warm palette with vivid accents. |
 | [Gruvbox](src/themes/gruvbox.h) | Color | Retro earthy palette with warm accents. |
+| [Claude](src/themes/claude.h) | Color | Claude orange with white text. |
+| [Smithwicks](src/themes/smithwicks.h) | Color | Red ale, with text the color of the foam. |
+
+The last two keep a small surprise for while a page loads.
 
 To create custom themes or learn how the theme engine works, see the full [Theme Guide](docs/THEMES.md).
 

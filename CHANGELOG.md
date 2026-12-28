@@ -12,6 +12,7 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 - Finger (`finger://host/user`, `finger://user@host` or just `user@host`), Spartan with prompt links, and Nex.
 - Links to any of these open in Geomys+ from every page, including `URL:` items in Gopher menus. The address bar, favorites, home page, history and page cache accept them all.
 - Small ASCII animations while a page loads, one per protocol. Each plays through once before the page shows, 2 to 4 seconds; a click or a key skips it.
+- Two themes, Claude and Smithwicks, each with a loading picture of its own that turns up now and then.
 - A few places to start in the Directory menu.
 - A new icon: the original's compact Mac in six colors, with a plus on its screen.
 - A brushed-metal About panel in color, with links and a Credits window. Black and white Macs get a plain one with the same credits.

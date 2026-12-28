@@ -14,6 +14,9 @@
 #include <string.h>
 #include <stdio.h>
 
+#ifdef GEOMYS_SMOLNET
+#include "smolnet/loadanim.h"
+#endif
 #include "main.h"
 #include "menus.h"
 #include "browser.h"
@@ -1858,6 +1861,9 @@ handle_menu(long menu_id)
 			theme_set(new_theme);
 			active_session->theme_id = new_theme;
 			g_prefs.theme_id = new_theme;
+#ifdef GEOMYS_SMOLNET
+			loadanim_surprise_next();
+#endif
 
 			/* Update checkmarks */
 			if (theme_submenu) {

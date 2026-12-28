@@ -13,13 +13,13 @@
 typedef char Canvas[H][W + 1];
 
 /* Loop length of each animation, in frames. */
-static const unsigned char kFrames[5] = { 16, 62, 14, 24, 24 };
+static const unsigned char kFrames[LOADANIM_KINDS] = { 16, 62, 14, 24, 24, 36, 24 };
 
 /* Rows each one uses. */
-static const unsigned char kRows[5] = { 6, 10, 6, 5, 6 };
+static const unsigned char kRows[LOADANIM_KINDS] = { 6, 10, 6, 5, 6, 10, 9 };
 
 /* One pass: the hole dug, or everything gone past (2 to 4 seconds). */
-static const unsigned char kPass[5] = { 16, 33, 14, 18, 24 };
+static const unsigned char kPass[LOADANIM_KINDS] = { 16, 33, 14, 18, 24, 34, 24 };
 
 /* ---- helpers ------------------------------------------------------ */
 
@@ -275,12 +275,154 @@ draw_nex(Canvas c, short f)
 	sprite(c, x, 5, &kWheels[f & 1], 1);
 }
 
+/* ---- Smithwicks theme: a pint being poured ------------------------- */
+
+static const char *const kPint[8] = {
+	"|          |",
+	"|          |",
+	"(          )",
+	" \\        /",
+	"  |      |",
+	"  |      |",
+	"  |      |",
+	"  |______|"
+};
+
+/* First column and width of the inside, for each of those rows */
+static const unsigned char kInside[8][2] = {
+	{ 1, 10 }, { 1, 10 }, { 1, 10 }, { 2, 8 },
+	{ 3, 6 }, { 3, 6 }, { 3, 6 }, { 3, 6 }
+};
+
+static void
+draw_pint(Canvas c, short f)
+{
+	static const char kFoam[4] = { 'o', 'O', 'o', '0' };
+	/* 0..14: beer rises to row 2; 15..: the head settles */
+	short beer = f < 24 ? (short)(7 - f / 4) : 1;   /* top row of beer */
+	short foam = f < 4 ? 0 : f < 12 ? 1 : 2;        /* rows of head */
+	short x = 14, y = 2;
+	short r, i;
+
+	if (beer < 2)
+		beer = 2;
+	sprite(c, x, y, kPint, 8);
+
+	for (r = 0; r < 8; r++) {
+		short l = x + kInside[r][0], w = kInside[r][1];
+
+		for (i = 0; i < w; i++) {
+			if (r >= beer && r < 7) {
+				/* bubbles rise one row every other frame */
+				short b = (short)((i * 5 + r + f / 2) % 11);
+
+				put(c, l + i, y + r,
+				    b == 0 ? 'o' : b == 4 ? '.' : ':');
+			} else if (r < beer && r >= beer - foam) {
+				put(c, l + i, y + r, kFoam[(i * 3 + r +
+				    (f < 26 ? f / 2 : 0)) & 3]);
+			}
+		}
+	}
+	if (f >= 24) {
+		/* the crown, just over the rim */
+		for (i = 0; i < 8; i++)
+			put(c, x + 2 + i, y - 1, i & 1 ? 'o' : '_');
+		text(c, x + 1, y - 1, "(");
+		text(c, x + 10, y - 1, ")");
+		if (f >= 27) {
+			text(c, 7, 3, "\\ | /");
+			text(c, 28, 3, "\\ | /");
+			text(c, 5, 5, "-- *");
+			text(c, 31, 5, "* --");
+		}
+		return;
+	}
+	/* tap and stream */
+	text(c, x + 3, 0, "[____]=");
+	for (r = 1; r < y + beer - foam; r++)
+		text(c, x + 5, r, (r + f) & 1 ? "||" : "|:");
+}
+
+/* ---- Claude theme: a twinkling star -------------------------------- */
+
+static void
+draw_star(Canvas c, short f)
+{
+	/* it swells, glitters and draws in again */
+	static const unsigned char kSize[12] = {
+		0, 1, 2, 3, 4, 4, 4, 4, 3, 2, 1, 0
+	};
+	static const unsigned char kSparks[6][3] = {
+		{ 5, 1, 0 }, { 33, 2, 2 }, { 9, 7, 3 }, { 30, 7, 1 },
+		{ 2, 4, 2 }, { 37, 5, 0 }
+	};
+	short n = kSize[f % 12];
+	short turn = (f / 12) & 1;        /* odd beats lean on the diagonals */
+	short straight = turn ? (short)(n - 1) : n;
+	short slant = turn ? n : (short)(n - 1);
+	short cx = 20, cy = 4;
+	short i;
+
+	stars(c, kSparks, 6, f);
+	for (i = 1; i <= straight; i++) {
+		put(c, cx, cy - i, '|');
+		put(c, cx, cy + i, '|');
+	}
+	for (i = 1; i <= straight * 2; i++) {
+		put(c, cx - i, cy, '-');
+		put(c, cx + i, cy, '-');
+	}
+	for (i = 1; i <= slant; i++) {
+		short dx = (short)(i * 3 / 2);
+
+		put(c, cx - dx, cy - i, '\\');
+		put(c, cx + dx, cy - i, '/');
+		put(c, cx - dx, cy + i, '/');
+		put(c, cx + dx, cy + i, '\\');
+	}
+	put(c, cx, cy, n > 1 ? '*' : n ? '+' : '.');
+}
+
+/* ---- surprises ----------------------------------------------------- */
+
+/*
+ * A theme can have a picture of its own, and it stays a surprise: about
+ * one load in five, never two close together, never too long away.
+ */
+#define SURPRISE_REST   2       /* plain loads after each one, at least */
+#define SURPRISE_ODDS   3       /* then one chance in this many */
+#define SURPRISE_MOST   8       /* and by the ninth load, for certain */
+
+static short g_since;           /* plain loads since the last surprise */
+
+void
+loadanim_surprise_next(void)
+{
+	g_since = SURPRISE_MOST;
+}
+
+short
+loadanim_pick(short kind, short special, unsigned long dice)
+{
+	if (special < 0)
+		return kind;
+	if (g_since >= SURPRISE_MOST ||
+	    (g_since >= SURPRISE_REST &&
+	    (dice ^ (dice >> 4)) % SURPRISE_ODDS == 0)) {
+		g_since = 0;
+		return special;
+	}
+	g_since++;
+	return kind;
+}
+
 /* ---- frame --------------------------------------------------------- */
 
 short
 loadanim_frames(short kind)
 {
-	if (kind < 0 || kind > LOADANIM_NEX)
+	if (kind < 0 || kind >= LOADANIM_KINDS)
 		kind = LOADANIM_GOPHER;
 	return kFrames[kind];
 }
@@ -288,7 +430,7 @@ loadanim_frames(short kind)
 short
 loadanim_pass(short kind)
 {
-	if (kind < 0 || kind > LOADANIM_NEX)
+	if (kind < 0 || kind >= LOADANIM_KINDS)
 		kind = LOADANIM_GOPHER;
 	return kPass[kind];
 }
@@ -296,7 +438,7 @@ loadanim_pass(short kind)
 short
 loadanim_rows(short kind)
 {
-	if (kind < 0 || kind > LOADANIM_NEX)
+	if (kind < 0 || kind >= LOADANIM_KINDS)
 		kind = LOADANIM_GOPHER;
 	return kRows[kind];
 }
@@ -324,6 +466,12 @@ loadanim_frame(short kind, short frame, char rows[H][W + 1])
 		break;
 	case LOADANIM_SPARTAN:
 		draw_spartan(rows, f);
+		break;
+	case LOADANIM_PINT:
+		draw_pint(rows, f);
+		break;
+	case LOADANIM_STAR:
+		draw_star(rows, f);
 		break;
 	case LOADANIM_NEX:
 		draw_nex(rows, f);
@@ -370,9 +518,10 @@ typedef struct {
 static Slot      g_slot[SLOTS];
 static RgnHandle g_saved_clip;          /* made once, then reused */
 
-static const char *const kCaption[5] = {
+static const char *const kCaption[LOADANIM_KINDS] = {
 	"Digging...", "In orbit...", "Pointing...",
-	"En garde...", "All aboard..."
+	"En garde...", "All aboard...",
+	"Pouring...", "Thinking..."
 };
 
 static Slot *
@@ -562,7 +711,7 @@ loadanim_start(WindowPtr win, short kind)
 
 	if (!win)
 		return;
-	if (kind < 0 || kind > LOADANIM_NEX)
+	if (kind < 0 || kind >= LOADANIM_KINDS)
 		kind = LOADANIM_GOPHER;
 	s = find_slot(win);
 	if (!s) {

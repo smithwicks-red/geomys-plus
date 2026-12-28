@@ -161,7 +161,9 @@ resource 'MENU' (137, "Theme") {
 		"Green Screen", noIcon, noKey, noMark, plain;
 		"Classic", noIcon, noKey, noMark, plain;
 		"Monokai", noIcon, noKey, noMark, plain;
-		"Gruvbox", noIcon, noKey, noMark, plain
+		"Gruvbox", noIcon, noKey, noMark, plain;
+		"Claude", noIcon, noKey, noMark, plain;
+		"Smithwicks", noIcon, noKey, noMark, plain
 	}
 };
 

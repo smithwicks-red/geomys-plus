@@ -55,7 +55,7 @@ The build system uses CMake feature flags to enable or disable components at com
 | `GEOMYS_STATUS_BAR` | Status bar | ON |
 | `GEOMYS_FAVORITES` | Favorites system | ON |
 | `GEOMYS_COLOR` | 256-color support | ON |
-| `GEOMYS_THEMES` | Theme system (14 themes) | ON |
+| `GEOMYS_THEMES` | Theme system (16 themes) | ON |
 | `GEOMYS_DOWNLOAD` | File downloads and image save | ON |
 | `GEOMYS_GOPHER_PLUS` | Gopher+ protocol support | ON |
 | `GEOMYS_GLYPHS` | Unicode glyph rendering | ON |

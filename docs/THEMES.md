@@ -9,7 +9,7 @@ Geomys uses a compile-time theme system. Each theme is a static `ThemeColors` st
 Two categories of themes exist:
 
 - **Mono themes** (Light, Dark) - work on all systems, including the Mac Plus. These use only black and white values; color fields are present but ignored on monochrome hardware.
-- **Color themes** (Solarized, Tokyo Night, Amber CRT, System 7, Dracula, Nord, Green Screen, Classic, Monokai, Gruvbox) - require a Mac II or later with Color QuickDraw. Detected at runtime via `SysEnvirons()`. Color themes are only compiled when `GEOMYS_COLOR=ON`.
+- **Color themes** (Solarized, Tokyo Night, Amber CRT, System 7, Dracula, Nord, Green Screen, Classic, Monokai, Gruvbox, Claude, Smithwicks) - require a Mac II or later with Color QuickDraw. Detected at runtime via `SysEnvirons()`. Color themes are only compiled when `GEOMYS_COLOR=ON`.
 
 ## Built-in Themes
 
@@ -29,6 +29,8 @@ Two categories of themes exist:
 | Classic | Color | 1990s web browser colors - blue links, purple visited, gray background. |
 | Monokai | Color | Dark warm palette with vivid accents. |
 | Gruvbox | Color | Retro earthy palette with warm accents. |
+| Claude | Color | Claude orange with white text. |
+| Smithwicks | Color | Red ale, with text the color of the foam. |
 
 ## Theme Architecture
 
@@ -300,6 +302,8 @@ src/
     classic.h         # Classic (color)
     monokai.h         # Monokai (color)
     gruvbox.h         # Gruvbox (color)
+    claude.h          # Claude (color)
+    smithwicks.h      # Smithwicks (color)
 resources/
   geomys.r            # Theme menu (MENU 137)
 ```

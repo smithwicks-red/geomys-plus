@@ -178,6 +178,7 @@ start_load(const char *host, unsigned short port, char type,
 {
 #ifdef GEOMYS_SMOLNET
 	short kind = LOADANIM_GOPHER;
+	short special = -1;
 	Boolean ok;
 
 	switch (type) {
@@ -193,7 +194,13 @@ start_load(const char *host, unsigned short port, char type,
 	    g_gopher.page_type == PAGE_IMAGE)
 		dl_progress_close();
 #endif
-	loadanim_start(g_window, kind);
+#if defined(GEOMYS_THEMES) && defined(GEOMYS_COLOR)
+	switch (theme_get()) {
+	case THEME_CLAUDE:     special = LOADANIM_STAR; break;
+	case THEME_SMITHWICKS: special = LOADANIM_PINT; break;
+	}
+#endif
+	loadanim_start(g_window, loadanim_pick(kind, special, TickCount()));
 	ok = gopher_navigate(&g_gopher, host, port, type, selector);
 	if (!ok)
 		loadanim_stop(g_window);

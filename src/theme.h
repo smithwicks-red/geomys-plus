@@ -54,11 +54,13 @@ typedef struct {
 #define THEME_CLASSIC           11
 #define THEME_MONOKAI           12
 #define THEME_GRUVBOX           13
+#define THEME_CLAUDE            14
+#define THEME_SMITHWICKS        15
 
 /* Total theme count (mono themes always available, color themes conditional) */
 #define THEME_COUNT_MONO   2
 #ifdef GEOMYS_COLOR
-#define THEME_COUNT        14
+#define THEME_COUNT        16
 #else
 #define THEME_COUNT        2
 #endif

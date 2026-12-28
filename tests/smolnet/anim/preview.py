@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
-NAMES = ["gopher", "gemini", "finger", "spartan", "nex"]
+NAMES = ["gopher", "gemini", "finger", "spartan", "nex", "pint", "star"]
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 # Monaco 9 cells are 6 x 11; drawn here at twice that.
 CW, CH = 12, 22

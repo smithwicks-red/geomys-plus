@@ -147,7 +147,9 @@
 #define THEME_ITEM_CLASSIC         13
 #define THEME_ITEM_MONOKAI         14
 #define THEME_ITEM_GRUVBOX         15
-#define THEME_ITEM_LAST            15
+#define THEME_ITEM_CLAUDE          16
+#define THEME_ITEM_SMITHWICKS      17
+#define THEME_ITEM_LAST            THEME_ITEM_SMITHWICKS
 
 /* Dialog resource IDs */
 #define DLOG_ABOUT_ID       130
