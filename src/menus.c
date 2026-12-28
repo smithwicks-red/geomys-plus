@@ -17,6 +17,9 @@
 #ifdef GEOMYS_SMOLNET
 #include "smolnet/loadanim.h"
 #include "smolnet/smolnet.h"
+#ifdef GEOMYS_GEMINI
+#include "smolnet/identui.h"
+#endif
 #endif
 #include "main.h"
 #include "menus.h"
@@ -377,6 +380,10 @@ init_menus(void)
 	 * adjacent to deleted items are also removed.
 	 */
 
+#ifndef GEOMYS_GEMINI
+	if (options_menu)
+		DeleteMenuItem(options_menu, 14);       /* Identities */
+#endif
 	/* --- Options menu: prune disabled features ---
 	 * Delete Gopher+ toggle and its surrounding separator
 	 * from bottom to top.  Home/DNS constants are defined
@@ -1641,6 +1648,11 @@ handle_menu(long menu_id)
 		case OPT_MENU_DNS:
 			do_dns_server_dialog();
 			break;
+#ifdef GEOMYS_GEMINI
+		case OPT_MENU_IDENT:
+			ident_manage();
+			break;
+#endif
 		case OPT_MENU_DETAILS:
 			g_prefs.show_details =
 			    !g_prefs.show_details;

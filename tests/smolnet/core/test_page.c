@@ -19,6 +19,7 @@
 #include "../../../src/smolnet/smolpage.h"
 #include "../../../src/smolnet/loadanim.h"
 #include "../../../src/smolnet/tofu.h"
+#include "../../../src/smolnet/ident.h"
 
 GeomysPrefs g_prefs;
 BrowserSession *active_session;
@@ -92,13 +93,38 @@ void loadanim_tick(WindowPtr w) { (void)w; g_anim_ticks++; }
 
 /* ---- Trust ---- */
 static int g_tofu = TOFU_NEW;
+static int g_known;             /* do we know the server already? */
+static unsigned char g_fp[32];
 short tofu_check(const char *h, unsigned short p, const unsigned char *fp)
 {
 	static unsigned char zero[32];
 
 	(void)h; (void)p;
 	CHECK(fp && memcmp(fp, zero, 32), "no fingerprint");
+	memcpy(g_fp, fp, 32);
+	g_known = g_tofu == TOFU_NEW || g_tofu == TOFU_SAME;
 	return (short)g_tofu;
+}
+/* ---- Identities: one, for one host, port and folder ---- */
+static Ident g_ident;
+static const char *g_id_path;
+static unsigned short g_id_port;
+
+short ident_lookup(const char *h, unsigned short p, const char *sel,
+    Ident *e)
+{
+	(void)h;
+	if (!g_id_path || p != g_id_port ||
+	    strncmp(sel, g_id_path, strlen(g_id_path)))
+		return IDENT_NONE;
+	*e = g_ident;
+	return IDENT_OK;
+}
+short tofu_known(const char *h, unsigned short p, unsigned char *fp)
+{
+	(void)h; (void)p;
+	memcpy(fp, g_fp, 32);
+	return (short)g_known;
 }
 void entropy_seed(unsigned char *out)
 {
@@ -579,8 +605,94 @@ home_tests(void)
 	g_home = 0;
 }
 
+#ifdef GEOMYS_GEMINI
+static void
+identity_tests(void)
+{
+	static const char I[] = "gemini://127.0.0.1:29660";
+	static char u[200];
+	size_t len;
+	int n;
+#define GO(p) (snprintf(u, sizeof(u), "%s%s", I, p), go(u))
+
+	strcpy(g_ident.name, "Gus");
+	CHECK(!stls_make_identity("Gus", (const unsigned char *)
+	    "0123456789abcdef0123456789abcdef", 32, 0, 0, g_ident.key,
+	    g_ident.cert, &len), "make");
+	g_ident.cert_len = (unsigned short)len;
+	g_id_port = 29660;
+
+	GO("/");
+	HAS("You are a stranger");
+	CHECK(!strstr(status(), "as Gus"), "%s", status());
+	end();
+	GO("/app/");
+	CHECK(gs->smol->ask == SMOL_ASK_IDENT && gs->smol->status == 60 &&
+	    !strcmp(gs->smol->meta, "Members only"), "asks");
+	/* the user picks one: main.c starts the page again */
+	g_id_path = "/app/";
+	smol_restart(gs, &gs->smol->url);
+	run();
+	HAS("Welcome back, Gus");
+	CHECK(strstr(status(), "as Gus") != 0, "%s", status());
+	end();
+
+	/* a server we don't know yet: told nothing, then remembered, and
+	 * only then shown who we are */
+	g_known = 0;
+	n = g_opens;
+	GO("/app/deep/room");
+	HAS("Welcome back, Gus");
+	CHECK(g_opens - n >= 2, "connected %d times", g_opens - n);
+	end();
+	/* changed certificate: nothing until the user trusts it */
+	g_tofu = TOFU_CHANGED;
+	g_known = 1;
+	memset(g_fp, 7, 32);
+	GO("/app/");
+	CHECK(gs->smol->ask == SMOL_ASK_CERT &&
+	    stls_identity_state(gs->smol->tls) == STLS_ID_WITHHELD,
+	    "impostor sees nothing");
+	g_tofu = TOFU_SAME;
+	gs->smol->cert_ok = true;
+	gs->smol->ask = 0;
+	g_known = 1;
+	memcpy(g_fp, stls_cert_sha256(gs->smol->tls), 32);
+	run();
+	HAS("Welcome back, Gus");
+	end();
+
+	/* outside the folder, and on the other port, we are strangers */
+	GO("/");
+	HAS("You are a stranger");
+	end();
+	GO("/go");
+	HAS("Welcome back, Gus");
+	end();
+	GO("/away");
+	CHECK(gs->smol->ask == SMOL_ASK_IDENT && gs->smol->url.port == 29661,
+	    "did not follow");
+	end();
+	g_id_path = "/";
+	GO("/denied");
+	CHECK(gs->smol->ask == SMOL_ASK_IDENT && gs->smol->status == 61 &&
+	    !strcmp(gs->smol->id_name, "Gus"), "61");
+	end();
+	GO("/bad");
+	CHECK(gs->smol->ask == SMOL_ASK_IDENT && gs->smol->status == 62,
+	    "62");
+	end();
+	/* never known (the list can't be written): no endless loop */
+	g_tofu = TOFU_UNSAVED;
+	g_known = 0;
+	GO("/");
+	HAS("You are a stranger");
+	end();
+}
+#endif
+
 int
-main(void)
+main(int argc, char **argv)
 {
 	active_session = &g_s;
 	g_s.window = &g_port;
@@ -588,6 +700,18 @@ main(void)
 	gs = &g_s.gopher;
 	gopher_init(gs);
 
+#ifdef GEOMYS_GEMINI
+	if (argc > 1) {
+		identity_tests();
+		gopher_cleanup(gs);
+		printf("identities, %s: %d checks, %d failed\n", argv[1],
+		    checks, fails);
+		return fails != 0;
+	}
+#else
+	(void)argc;
+	(void)argv;
+#endif
 	for (g_chunk = 0; g_chunk < 3; g_chunk += 2) {
 		plain_tests();
 		home_tests();

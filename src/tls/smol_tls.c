@@ -11,8 +11,15 @@
 #define T12_OBUF   (1200 + 85)
 #define MAX_LEAF   16384
 
+struct cc12 {
+	const br_ssl_client_certificate_class *vtable;  /* first */
+	SmolTLS *owner;
+	br_x509_certificate chain;
+};
+
 struct smol_t12 {
 	br_ssl_client_context cc;
+	struct cc12 auth;               /* shows our identity */
 	const br_x509_class *xvt;       /* our certificate engine */
 	SmolTLS *owner;
 	unsigned char *leaf;
@@ -49,20 +56,23 @@ smol_cancelled(void)
 	return cur_cancelled;
 }
 
-static void
-enter(const SmolTLS *t)
+void
+smol_enter(STLSYieldProc yield, void *ctx)
 {
-	cur_yield = t->yield;
-	cur_ctx = t->yield_ctx;
+	cur_yield = yield;
+	cur_ctx = ctx;
 	cur_cancelled = 0;
 }
 
-static void
-leave(void)
+void
+smol_leave(void)
 {
 	cur_yield = NULL;
 	cur_cancelled = 0;
 }
+
+#define enter(t)  smol_enter((t)->yield, (t)->yield_ctx)
+#define leave()   smol_leave()
 
 /* ------------------------------------------------------------------ */
 
@@ -231,6 +241,99 @@ static const br_x509_class leaf_class = {
 	xc_get_pkey
 };
 
+/* TLS 1.2: shows our identity. BearSSL calls these after the server's
+ * certificate has been read. */
+
+static void
+cc_none(const br_ssl_client_certificate_class **ctx)
+{
+	(void)ctx;
+}
+
+static void
+cc_none_len(const br_ssl_client_certificate_class **ctx, size_t len)
+{
+	(void)ctx;
+	(void)len;
+}
+
+static void
+cc_none_data(const br_ssl_client_certificate_class **ctx,
+	const unsigned char *data, size_t len)
+{
+	(void)ctx;
+	(void)data;
+	(void)len;
+}
+
+static void
+cc_choose(const br_ssl_client_certificate_class **ctx,
+	const br_ssl_client_context *cc, uint32_t auth_types,
+	br_ssl_client_certificate *choices)
+{
+	struct cc12 *c;
+	int hash;
+
+	(void)cc;
+	c = (struct cc12 *)(void *)ctx;
+	memset(choices, 0, sizeof *choices);
+	c->owner->id_state = STLS_ID_WITHHELD;
+	/* bits 8 up: hashes the server takes with ECDSA, SHA-1 is 2 */
+	auth_types >>= 8;
+	hash = (auth_types >> br_sha256_ID) & 1 ? br_sha256_ID
+		: (auth_types >> br_sha384_ID) & 1 ? br_sha384_ID
+		: (auth_types >> br_sha512_ID) & 1 ? br_sha512_ID : 0;
+	if (hash == 0 || !smol_ident_ok(c->owner)) {
+		return;
+	}
+	c->chain.data = c->owner->id->cert;
+	c->chain.data_len = c->owner->id->cert_len;
+	choices->auth_type = BR_AUTH_ECDSA;
+	choices->hash_id = hash;
+	choices->chain = &c->chain;
+	choices->chain_len = 1;
+	c->owner->id_state = STLS_ID_SHOWN;
+}
+
+static uint32_t
+cc_do_keyx(const br_ssl_client_certificate_class **ctx,
+	unsigned char *data, size_t *len)
+{
+	(void)ctx;
+	(void)data;
+	(void)len;
+	return 0;               /* static ECDH is never chosen */
+}
+
+static size_t
+cc_do_sign(const br_ssl_client_certificate_class **ctx,
+	int hash_id, size_t hv_len, unsigned char *data, size_t len)
+{
+	struct cc12 *c;
+	const br_hash_class *hc;
+	unsigned char hv[64];
+
+	c = (struct cc12 *)(void *)ctx;
+	hc = br_multihash_getimpl(&c->owner->t12->cc.eng.mhash, hash_id);
+	if (hc == NULL || hv_len > sizeof hv || len < SMOL_SIG_MAX) {
+		return 0;
+	}
+	memcpy(hv, data, hv_len);
+	return smol_ident_sign(c->owner->id->key, hc, hv, data);
+}
+
+static const br_ssl_client_certificate_class cc_class = {
+	sizeof(struct cc12),
+	cc_none,
+	cc_none_len,
+	cc_none_data,
+	cc_none,
+	cc_none,
+	cc_choose,
+	cc_do_keyx,
+	cc_do_sign
+};
+
 static const uint16_t suites12[] = {
 	BR_TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
 	BR_TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
@@ -279,6 +382,10 @@ t12_start(SmolTLS *t, const unsigned char *seed, size_t seed_len)
 	br_ssl_engine_set_x509(eng, &x->xvt);
 	br_ssl_engine_set_buffers_bidi(eng, x->ibuf, sizeof x->ibuf,
 		x->obuf, sizeof x->obuf);
+	/* Without an identity this answers with an empty list */
+	x->auth.vtable = &cc_class;
+	x->auth.owner = t;
+	br_ssl_client_set_client_certificate(&x->cc, &x->auth.vtable);
 	/* The small output buffer would make BearSSL ask the server for
 	 * small records too. Our input buffer takes full ones. */
 	eng->log_max_frag_len = 14;
@@ -397,7 +504,45 @@ stls_free(SmolTLS *t)
 	if (t->sni != NULL) {
 		free(t->sni);
 	}
+	if (t->id != NULL) {
+		smol_wipe(t->id, sizeof *t->id);
+		free(t->id);
+	}
 	free(t);
+}
+
+int
+stls_set_identity(SmolTLS *t, const unsigned char key[STLS_KEY_LEN],
+	const unsigned char *cert, size_t cert_len,
+	const unsigned char server_sha256[32])
+{
+	if (cert_len == 0 || cert_len > STLS_CERT_MAX) {
+		return 0;
+	}
+	if (t->id == NULL) {
+		t->id = malloc(sizeof *t->id);
+		if (t->id == NULL) {
+			return 0;
+		}
+	}
+	memcpy(t->id->key, key, STLS_KEY_LEN);
+	memcpy(t->id->server, server_sha256, 32);
+	memcpy(t->id->cert, cert, cert_len);
+	t->id->cert_len = cert_len;
+	return 1;
+}
+
+int
+smol_ident_ok(const SmolTLS *t)
+{
+	return t->id != NULL && t->leaf.type != 0
+		&& memcmp(t->id->server, t->leaf.sha256, 32) == 0;
+}
+
+int
+stls_identity_state(const SmolTLS *t)
+{
+	return t->id_state;
 }
 
 int

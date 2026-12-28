@@ -59,6 +59,25 @@ int  smol_cancelled(void);
 void smol_wipe(void *p, size_t len);
 int  smol_ct_diff(const void *a, const void *b, size_t len);
 
+/* Set around every call that can yield; see br_smol_yield(). */
+void smol_enter(STLSYieldProc yield, void *ctx);
+void smol_leave(void);
+
+/* ---- identities ---- */
+
+#define SMOL_SIG_MAX  72        /* P-256 signature, DER */
+
+typedef struct {
+	unsigned char key[STLS_KEY_LEN];
+	unsigned char server[32];       /* SHA-256 of its certificate */
+	size_t cert_len;
+	unsigned char cert[STLS_CERT_MAX];
+} smol_ident;
+
+/* ECDSA, P-256, over a finished hash. 0 on failure or when cancelled. */
+size_t smol_ident_sign(const unsigned char key[32], const br_hash_class *hc,
+	const void *hash, unsigned char sig[SMOL_SIG_MAX]);
+
 /* ---- TLS 1.3 engine ---- */
 
 typedef struct smol_t13 smol_t13;
@@ -71,9 +90,14 @@ struct SmolTLS {
 	void *yield_ctx;
 	char *sni;              /* malloc'd; NULL when not to be sent */
 	smol_leaf leaf;
+	smol_ident *id;         /* malloc'd; NULL without one */
+	int id_state;           /* STLS_ID_* */
 	smol_t13 *t13;          /* one of these two is set */
 	struct smol_t12 *t12;
 };
+
+/* May the identity go to the server that owns t->leaf? */
+int    smol_ident_ok(const SmolTLS *t);
 
 int    t13_start(SmolTLS *t, const unsigned char *seed, size_t seed_len);
 void   t13_free(SmolTLS *t);

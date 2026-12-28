@@ -100,7 +100,8 @@ resource 'MENU' (132, "Options") {
 		"Turn Gopher+ On", noIcon, noKey, noMark, plain;
 		"-", noIcon, noKey, noMark, plain;
 		"Home Page\311", noIcon, noKey, noMark, plain;
-		"DNS Server\311", noIcon, noKey, noMark, plain
+		"DNS Server\311", noIcon, noKey, noMark, plain;
+		"Identities\311", noIcon, noKey, noMark, plain
 	}
 };
 

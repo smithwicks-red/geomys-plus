@@ -19,6 +19,16 @@ Open Transport provides.
   recommends: the first fingerprint is remembered, a change asks. If
   the list of known sites is damaged or can't be read, every site not
   found in it asks, too.
+- **Identities** (client certificates, `src/smolnet/ident.h`): a P-256
+  key and a self-signed certificate with a name, made on the Mac. The
+  user picks one when a capsule answers 60, 61 or 62, for the whole
+  capsule or one folder, and it is shown nowhere else: not after a
+  redirect to another server, and not to a server whose own certificate
+  isn't the one we remember. A server met for the first time is told
+  there is none; once remembered, we connect again. Making a key asks
+  for mouse movement first (see `entropy.c` for why). Keys are stored
+  unencrypted in "Geomys+ Identities"; a damaged file is never written
+  over. `tests/smolnet/identity_server.py` is a capsule to try it on.
 - **Loading animations** are `src/smolnet/loadanim.h`.
 - Feature flags: `GEOMYS_SMOLNET` (finger, spartan, nex, gemtext,
   animations) and `GEOMYS_GEMINI` (TLS; needs SMOLNET). Both are

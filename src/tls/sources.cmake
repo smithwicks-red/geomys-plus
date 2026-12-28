@@ -28,8 +28,11 @@ set(GEOMYS_TLS_SOURCES
     src/tls/bearssl/src/ec/ec_secp521r1.c
     src/tls/bearssl/src/ec/ecdsa_atr.c
     src/tls/bearssl/src/ec/ecdsa_i15_bits.c
+    src/tls/bearssl/src/ec/ecdsa_i15_sign_asn1.c
+    src/tls/bearssl/src/ec/ecdsa_i15_sign_raw.c
     src/tls/bearssl/src/ec/ecdsa_i15_vrfy_asn1.c
     src/tls/bearssl/src/ec/ecdsa_i15_vrfy_raw.c
+    src/tls/bearssl/src/ec/ecdsa_rta.c
     src/tls/bearssl/src/hash/mgf1.c
     src/tls/bearssl/src/hash/multihash.c
     src/tls/bearssl/src/hash/sha2big.c
@@ -71,6 +74,7 @@ set(GEOMYS_TLS_SOURCES
     src/tls/bearssl/src/symcipher/poly1305_ctmul32.c
     src/tls/smol_cert.c
     src/tls/smol_ed25519.c
+    src/tls/smol_ident.c
     src/tls/smol_selftest.c
     src/tls/smol_sym.c
     src/tls/smol_tls.c

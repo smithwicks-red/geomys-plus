@@ -66,6 +66,7 @@
 #ifdef GEOMYS_GEMINI
 #include "smolnet/entropy.h"
 #include "smolnet/tofu.h"
+#include "smolnet/identui.h"
 #endif
 
 /* Globals */
@@ -1638,6 +1639,16 @@ smol_answer(SmolFetch *f)
 		    stls_cert_sha256(f->tls)) != TOFU_SAME);
 		f->cert_ok = true;
 		f->ask = SMOL_ASK_NONE;
+		break;
+	case SMOL_ASK_IDENT:
+		loadanim_stop(g_window);
+		url = f->url;
+		n = ident_ask(&url, f->status, f->meta, f->id_name);
+		back_to_window();
+		if (n)
+			smol_go_on(&url);
+		else
+			smol_give_up("Cancelled");
 		break;
 #endif
 	}

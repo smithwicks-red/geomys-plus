@@ -88,12 +88,33 @@ suite() {
 	interop "1.2 client cert asked" "$(ck ec256) -verify 1" "-2" "$v12"
 	interop "1.3 client cert required" "$(ck ec256) -Verify 1 -verify_return_error" "" "state=3 err=372 "
 	interop "1.3 only AES-256 (unsupported) refused" "$(ck ec256) -ciphersuites TLS_AES_256_GCM_SHA384 -tls1_3" "-n" "state=4 "
+	# Identities. s_server -WWW only sends a page if its check passes, and
+	# trusts exactly the certificate the client writes to id.der.
+	export STLS_FP STLS_CERT_OUT=$work/id.der
+	STLS_FP=$(openssl x509 -in "$work/ec256.pem" -outform der | sha256sum | cut -d' ' -f1)
+	$run -i Gus -P /dev/null 127.0.0.1 1 >/dev/null
+	openssl x509 -inform der -in "$work/id.der" -out "$work/id.pem" || fail "identity is no certificate"
+	openssl verify -check_ss_sig -partial_chain -CAfile "$work/id.pem" "$work/id.pem" >/dev/null || fail "identity signature"
+	openssl x509 -in "$work/id.pem" -noout -subject -nameopt utf8 | grep -q "CN *= *Gus" || fail "identity name"
+	openssl x509 -in "$work/id.pem" -noout -checkend 3000000000 >/dev/null || fail "identity expires"
+	local must="$(ck ec256) -CAfile $work/id.pem -partial_chain -Verify 1 -verify_return_error"
+	interop "1.3 identity" "$must" "-i Gus" "$v13.* id=2"
+	interop "1.2 identity" "$must" "-2 -i Gus" "$v12.* id=2"
+	interop "1.2 identity, SHA-384 only" "$must -client_sigalgs ECDSA+SHA384" "-2 -i Gus" "$v12.* id=2"
+	interop "1.3 identity after HRR" "$must -groups P-256" "-i Gus" "$v13.* id=2"
+	interop "1.3 identity kept from a stranger" "$must" "-i Gus -I" "state=3 err=372 .* id=1"
+	interop "1.2 identity kept from a stranger" "$must" "-2 -i Gus -I" "state=3 .* id=1"
+	interop "1.3 identity not asked for" "$(ck ec256)" "-i Gus" "$v13.* id=0"
+	interop "1.3 identity type not taken" "$(ck ec256) -verify 1 -client_sigalgs RSA-PSS+SHA256" "-i Gus" "$v13.* id=1"
 	if [ "$1" = native ]; then
 		interop "1.3 one byte at a time" "$(ck ec256)" "-c 1 -r 1" "$v13"
 		interop "1.2 one byte at a time" "$(ck rsa2048)" "-2 -c 1 -r 1" "$v12"
 		interop "1.2 Ed25519 (unsupported) refused" "$(ck ed25519) -tls1_2" "" "state=3 "
 		interop "cancel in key generation" "$(ck ec256)" "-a 3" "state=3 err=2 .*heap"
 		interop "cancel in signature check" "$(ck ec256)" "-a 700" "state=3 err=2 "
+		for k in 300 900 1100 1300 1500; do
+			interop "cancel at $k, with identity" "$must" "-a $k -i Gus" "(state=3 err=2 |identity err=2)"
+		done
 		interop "1.2 cancel" "$(ck ec256)" "-2 -a 400" "state=3 err=2 "
 	fi
 }

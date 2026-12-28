@@ -43,6 +43,9 @@ PY
     $CC -w -Imacstub -I$SRC/smolnet -I$SRC $BINC -o "$OUT/trust" \
         test_trust.c "$OUT/tofu.c" "$OUT/preffile.c" "$OUT/entropy.o" "$LIB"
     "$OUT/trust"
+    $CC $WARN -DSMOL_HOST_TEST -I$TLS -o "$OUT/ident" test_ident.c \
+        $SRC/smolnet/ident.c
+    "$OUT/ident"
     for i in 0 1 2 3 4 5 6 7 8 9; do "$OUT/trust" $i; done
 else
     echo "trust: skipped, no BearSSL in the tree"
@@ -77,4 +80,23 @@ kill $SERVERS; wait $SERVERS 2>/dev/null || true
 [ -n "$GEMINI" ] || break
 done
 trap - EXIT
+# Identities: a server that knows visitors by certificate
+if [ -n "$GEMINI" ] && python3 -c "import OpenSSL" 2>/dev/null; then
+    for SERVER_ARGS in "" "--tls12"; do
+        echo "identity server $SERVER_ARGS"
+        python3 ../identity_server.py --port 29660 $SERVER_ARGS \
+            >"$OUT/identity.log" 2>&1 &
+        SERVERS=$!
+        trap 'kill $SERVERS 2>/dev/null || true' EXIT
+        for i in $(seq 50); do
+            (exec 3<>/dev/tcp/127.0.0.1/29660) 2>/dev/null && break
+            sleep 0.2
+        done
+        "$OUT/page" identities
+        kill $SERVERS; wait $SERVERS 2>/dev/null || true
+    done
+    trap - EXIT
+else
+    echo "identity server: skipped, needs pyOpenSSL"
+fi
 echo "ALL PASSED"

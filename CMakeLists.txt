@@ -126,6 +126,8 @@ if(GEOMYS_GEMINI)
     list(APPEND GEOMYS_SOURCES
         src/smolnet/entropy.c
         src/smolnet/tofu.c
+        src/smolnet/ident.c
+        src/smolnet/identui.c
         src/smolnet/preffile.c
     )
     include(${CMAKE_CURRENT_SOURCE_DIR}/src/tls/sources.cmake)

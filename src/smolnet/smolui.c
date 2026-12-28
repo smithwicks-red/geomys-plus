@@ -211,12 +211,21 @@ trust_filter(DialogPtr dlg, EventRecord *evt, short *item)
 }
 
 Boolean
-smol_ask_trust(const char *host, Boolean unsure)
+smol_confirm(short alert, const char *msg)
 {
-	static char msg[256];
 	Str255 pmsg;
 
 	InitCursor();
+	c2pstr(pmsg, msg);
+	ParamText(pmsg, NONE, NONE, NONE);
+	return CautionAlert(alert, (ModalFilterUPP)trust_filter) == 2;
+}
+
+Boolean
+smol_ask_trust(const char *host, Boolean unsure)
+{
+	static char msg[256];
+
 	if (unsure)
 		snprintf(msg, sizeof(msg), "The list of known sites is "
 		    "damaged or can't be read, so Geomys+ can't tell if "
@@ -226,10 +235,7 @@ smol_ask_trust(const char *host, Boolean unsure)
 		snprintf(msg, sizeof(msg), "%.60s has a new certificate, not the one "
 	    "Geomys+ remembers. Sites do renew them, but someone could also "
 	    "be posing as this site. Your request has not been sent yet.", host);
-	c2pstr(pmsg, msg);
-	ParamText(pmsg, NONE, NONE, NONE);
-	return CautionAlert(ALRT_CERT_CHANGED,
-	    (ModalFilterUPP)trust_filter) == 2;
+	return smol_confirm(ALRT_CERT_CHANGED, msg);
 }
 
 Boolean

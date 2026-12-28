@@ -31,6 +31,33 @@ SmolTLS *stls_new(const char *host, const unsigned char *seed,
     size_t seed_len, int flags, STLSYieldProc yield, void *yield_ctx);
 void stls_free(SmolTLS *t);
 
+/* ---- Identities (client certificates) ---- */
+
+#define STLS_KEY_LEN    32      /* P-256 private key */
+#define STLS_CERT_MAX   640     /* certificate we make, DER */
+#define STLS_NAME_MAX   96      /* bytes of UTF-8 */
+
+/* Makes a key and a self-signed certificate that says only the name.
+ * seed as for stls_new. Returns 0 or STLS_ERR_*. */
+int stls_make_identity(const char *name, const unsigned char *seed,
+    size_t seed_len, STLSYieldProc yield, void *yield_ctx,
+    unsigned char key[STLS_KEY_LEN], unsigned char cert[STLS_CERT_MAX],
+    size_t *cert_len);
+
+/* Right after stls_new: the identity to show if the server asks for one
+ * and its own certificate has this SHA-256. Any other server is told we
+ * have none, so an impostor doesn't learn who is calling. All is copied.
+ * Returns 0 on no memory. */
+int stls_set_identity(SmolTLS *t, const unsigned char key[STLS_KEY_LEN],
+    const unsigned char *cert, size_t cert_len,
+    const unsigned char server_sha256[32]);
+
+/* After READY: what became of it */
+#define STLS_ID_NOT_ASKED  0
+#define STLS_ID_WITHHELD   1    /* asked, but we showed none */
+#define STLS_ID_SHOWN      2
+int stls_identity_state(const SmolTLS *t);
+
 int  stls_state(const SmolTLS *t);
 int  stls_error(const SmolTLS *t);            /* 0 = none */
 const char *stls_error_text(const SmolTLS *t);

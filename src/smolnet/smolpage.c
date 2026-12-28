@@ -22,6 +22,7 @@
 #include "../tls/smol_tls_errors.h"
 #include "entropy.h"
 #include "tofu.h"
+#include "ident.h"
 #endif
 #ifdef GEOMYS_TALKIP
 #include "talkip.h"
@@ -232,8 +233,11 @@ finish(GopherState *gs, SmolFetch *f, Boolean early)
 	f->early = early;
 #ifdef GEOMYS_GEMINI
 	if (f->tls) {
-		snprintf(f->say, sizeof(f->say), "Done \320 %s%s%s%s",
-		    stls_version_text(f->tls),
+		Boolean shown = stls_identity_state(f->tls) == STLS_ID_SHOWN;
+
+		snprintf(f->say, sizeof(f->say), "Done \320 %s%s%s%s%s%s",
+		    stls_version_text(f->tls), shown ? ", as " : "",
+		    shown ? f->id_name : "",
 		    f->cert_unsaved ? ", certificate not saved" :
 		    f->cert_new ? ", new site remembered" : "",
 		    gs->text_truncated ? " (truncated)" : "",
@@ -332,6 +336,7 @@ smol_restart(GopherState *gs, const SmolURL *url)
 #ifdef GEOMYS_GEMINI
 	f->tls_flags = 0;
 	f->cert_new = f->cert_unsaved = false;
+	f->id_retry = false;
 #else
 	if (f->url.type == SMOL_GEMINI) {
 		smol_fail(gs, NO_GEMINI, 0L);
@@ -378,6 +383,7 @@ got_header(GopherState *gs, SmolFetch *f)
 	short status = smol_header(f->url.type, f->hdr.line, &f->meta);
 	short group, r;
 
+	f->status = status;
 	if (status < 0) {
 		smol_fail(gs, "The server's reply made no sense", 0L);
 		return true;
@@ -430,9 +436,9 @@ got_header(GopherState *gs, SmolFetch *f)
 		}
 		return false;
 	case 6:
-		smol_fail(gs, smol_status_title(f->url.type, status),
-		    "Geomys+ doesn't support client certificates yet.");
-		return true;
+		conn_close(&gs->conn);
+		f->ask = SMOL_ASK_IDENT;
+		return false;
 	default:
 		smol_fail(gs, smol_status_title(f->url.type, status),
 		    f->meta);
@@ -550,6 +556,36 @@ on_yield(void *ctx)
 	return f->cancelled ? 1 : 0;
 }
 
+/*
+ * If the user chose an identity for this address, have it ready. It is
+ * tied to the certificate we know the server by. On a first meeting, or
+ * when that certificate changed, the server is told there is none; once
+ * it is trusted, pump_tls() connects again.
+ */
+static Boolean
+set_identity(SmolFetch *f)
+{
+	static Ident id;
+	unsigned char fp[TOFU_FP_LEN];
+	Boolean ok = true;
+
+	f->id_name[0] = '\0';
+	switch (ident_lookup(f->url.host, f->url.port, f->url.selector,
+	    &id)) {
+	case IDENT_OK:
+		strcpy(f->id_name, id.name);
+		if (tofu_known(f->url.host, f->url.port, fp))
+			ok = stls_set_identity(f->tls, id.key, id.cert,
+			    id.cert_len, fp) != 0;
+		memset(&id, 0, sizeof(id));
+		break;
+	case IDENT_NOMEM:
+		ok = false;
+		break;
+	}
+	return ok;
+}
+
 static Boolean
 begin_tls(SmolFetch *f)
 {
@@ -559,7 +595,7 @@ begin_tls(SmolFetch *f)
 	f->tls = stls_new(f->url.host, seed, sizeof(seed), f->tls_flags,
 	    on_yield, f);
 	memset(seed, 0, sizeof(seed));
-	return f->tls != 0L;
+	return f->tls && set_identity(f);
 }
 
 /*
@@ -659,6 +695,18 @@ pump_tls(GopherState *gs, SmolFetch *f)
 					return true;
 				if (f->ask)
 					return changed;
+			}
+			if (f->id_name[0] && !f->id_retry &&
+			    stls_identity_state(f->tls) == STLS_ID_WITHHELD) {
+				f->id_retry = true;
+				say(f, "Connecting again as %.31s\311",
+				    f->id_name);
+				if (!connect_to(gs, f)) {
+					smol_fail(gs, "Could not connect",
+					    0L);
+					return true;
+				}
+				return changed;
 			}
 			/* The whole request fits in one write or fails */
 			len = smol_request(f->req, sizeof(f->req), &f->url);

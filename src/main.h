@@ -99,10 +99,12 @@
 /* separator = 11 */
 #define OPT_MENU_HOME       12
 #define OPT_MENU_DNS        13
+#define OPT_MENU_IDENT      14
 #else
 /* Gopher+ items deleted at startup; Home/DNS shift up */
 #define OPT_MENU_HOME       10
 #define OPT_MENU_DNS        11
+#define OPT_MENU_IDENT      12
 #endif
 
 /* Font submenu items */

@@ -11,6 +11,8 @@
  *   -R FILE    record the bytes received from the server
  *   -P FILE    replay FILE instead of connecting
  *   -a N       make the Nth yield call cancel
+ *   -i NAME    make an identity and show it; -I shows it to a server that
+ *              has another certificate than expected (it must not get it)
  *   -f N       make the Nth allocation fail
  * The seed is fixed, so a recording can be replayed.
  *
@@ -142,14 +144,18 @@ main(int argc, char **argv)
 	size_t nlen, noff, body, reqoff, n;
 	br_sha256_context sc;
 	unsigned char h[32];
-	int eof;
+	int eof, wrongfp = 0;
 	const unsigned char *p;
+	const char *idname = NULL;
+	static unsigned char ikey[STLS_KEY_LEN], icert[STLS_CERT_MAX];
+	static unsigned char known[32];
+	size_t icert_len = 0;
 
 	static char obuf[4096];
 	size_t heap_base;
 
 	setvbuf(stdout, obuf, _IOFBF, sizeof obuf);
-	while ((o = getopt(argc, argv, "2nc:r:s:q:R:P:a:f:")) != -1) {
+	while ((o = getopt(argc, argv, "2nc:r:s:q:R:P:a:f:i:I")) != -1) {
 		switch (o) {
 		case '2': flags = STLS_FLAG_TLS12; break;
 		case 'n': nofall = 1; break;
@@ -160,6 +166,8 @@ main(int argc, char **argv)
 		case 'R': recf = optarg; break;
 		case 'P': play = optarg; break;
 		case 'a': abort_at = atol(optarg); break;
+		case 'i': idname = optarg; break;
+		case 'I': wrongfp = 1; break;
 		case 'f': heap_fail_at = atol(optarg); break;
 		default: return 99;
 		}
@@ -176,6 +184,30 @@ main(int argc, char **argv)
 	}
 	for (i = 0; i < (int)sizeof seed; i ++) {
 		seed[i] = (unsigned char)(i * 7 + 1);
+	}
+
+	if (idname != NULL) {
+		i = stls_make_identity(idname, seed, sizeof seed, on_yield,
+			NULL, ikey, icert, &icert_len);
+		if (i != 0) {
+			printf("identity err=%d\n", i);
+			return 95;
+		}
+		if (getenv("STLS_FP") != NULL) {
+			for (i = 0; i < 32; i ++) {
+				unsigned v;
+
+				sscanf(getenv("STLS_FP") + 2 * i, "%2x", &v);
+				known[i] = (unsigned char)v;
+			}
+		}
+		known[0] ^= (unsigned char)wrongfp;
+		if (getenv("STLS_CERT_OUT") != NULL) {
+			FILE *f = fopen(getenv("STLS_CERT_OUT"), "wb");
+
+			fwrite(icert, 1, icert_len, f);
+			fclose(f);
+		}
 	}
 
 again:
@@ -201,6 +233,13 @@ again:
 	if (t == NULL) {
 		printf("stls_new failed\n");
 		return 97;
+	}
+	if (idname != NULL && !stls_set_identity(t, ikey, icert, icert_len,
+		known))
+	{
+		printf("stls_set_identity failed\n");
+		stls_free(t);
+		return 94;
 	}
 	for (;;) {
 		/* 1. ciphertext out */
@@ -288,7 +327,8 @@ again:
 	for (o = 0; o < 32; o ++) {
 		printf("%02x", stls_cert_sha256(t)[o]);
 	}
-	printf(" yields=%ld heap=%lu stack=%lu text=\"%s\"\n", yields,
+	printf(" id=%d yields=%ld heap=%lu stack=%lu text=\"%s\"\n",
+		stls_identity_state(t), yields,
 		(unsigned long)(heap_peak - heap_base),
 		(unsigned long)stack_used(),
 		stls_error_text(t));

@@ -10,6 +10,7 @@ is that the peer holds the private key of the certificate it showed.
 | `smol_tls.c` | public interface, TLS 1.2 glue | Geomys+ |
 | `smol_tls13.c` | TLS 1.3 client | Geomys+, after macTLS and Certainly |
 | `smol_cert.c` | leaf certificate to public key, signature check | Geomys+ |
+| `smol_ident.c` | makes and signs with our own identities | Geomys+ |
 | `smol_ed25519.c` | Ed25519 verification | Geomys+ |
 | `smol_sym.c` | table GHASH, yielding ChaCha20 | Geomys+ |
 | `smol_selftest.c` | known-answer tests | Geomys+ |
@@ -23,7 +24,9 @@ is that the peer holds the private key of the certificate it showed.
   ChaCha20-Poly1305, AES-128-GCM or AES-256-GCM.
 - Certificates: RSA 1024 to 4096, ECDSA P-256/P-384/P-521, and Ed25519
   (TLS 1.3 only; BearSSL's 1.2 engine cannot check it).
-- No client certificates, resumption, early data or renegotiation.
+- Client certificates (P-256, self-signed, made here): only for a server
+  whose own certificate the caller named, others are told there is none.
+- No resumption, early data or renegotiation.
 
 ## For the caller
 
@@ -33,6 +36,8 @@ is that the peer holds the private key of the certificate it showed.
   means TCP closed without a close_notify. Many Gemini servers do that.
 - Key generation happens inside `stls_new`, so it already yields.
 - The yield callback runs on top of up to 8 KB of this module's stack.
+- In TLS 1.2 our certificate crosses the network unencrypted (1.3 hides
+  it). It holds a name and a public key, never the private key.
 - A network attacker can force the step from TLS 1.3 to 1.2. That costs no
   secrecy (1.2 is limited to ECDHE with AEAD), and the fingerprint check
   still applies.

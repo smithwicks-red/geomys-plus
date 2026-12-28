@@ -37,6 +37,8 @@
 #define GROUP_P256     0x0017
 #define GROUP_P384     0x0018
 
+#define SCHEME_ECDSA_P256  0x0403
+
 /* Alerts we send */
 #define AL_CLOSE              0
 #define AL_UNEXPECTED        10
@@ -75,7 +77,8 @@ struct smol_t13 {
 	int hrr;                        /* HelloRetryRequest seen */
 	int sh_seen;                    /* any handshake bytes from peer */
 	int ccs_sent;
-	int cert_req;
+	int cert_req;                   /* certificate asked for */
+	int cert_p256;                  /* and ours has a type it takes */
 	int key_update_due;
 
 	/* Incoming record; decrypted in place */
@@ -743,6 +746,48 @@ on_encrypted_extensions(SmolTLS *t, const unsigned char *msg, size_t len)
 }
 
 static int
+on_certificate_request(SmolTLS *t, const unsigned char *msg, size_t len)
+{
+	const unsigned char *p, *end;
+
+	/* During the handshake the context must be empty. */
+	if (len < 7 || msg[4] != 0 || br_dec16be(msg + 5) != len - 7) {
+		return BAD_DECODE(t);
+	}
+	p = msg + 7;
+	end = msg + len;
+	while (p != end) {
+		unsigned et;
+		size_t elen, u;
+
+		if (end - p < 4) {
+			return BAD_DECODE(t);
+		}
+		et = br_dec16be(p);
+		elen = br_dec16be(p + 2);
+		p += 4;
+		if ((size_t)(end - p) < elen) {
+			return BAD_DECODE(t);
+		}
+		if (et == 0x000D) {     /* signature_algorithms */
+			if (elen < 2 || (elen & 1) != 0
+				|| br_dec16be(p) != elen - 2)
+			{
+				return BAD_DECODE(t);
+			}
+			for (u = 2; u < elen; u += 2) {
+				if (br_dec16be(p + u) == SCHEME_ECDSA_P256) {
+					t->t13->cert_p256 = 1;
+				}
+			}
+		}
+		p += elen;
+	}
+	t->t13->cert_req = 1;
+	return 1;
+}
+
+static int
 on_certificate(SmolTLS *t, const unsigned char *msg, size_t len)
 {
 	const unsigned char *p, *end, *leaf;
@@ -821,13 +866,71 @@ on_certificate_verify(SmolTLS *t, const unsigned char *msg, size_t len)
 	return 1;
 }
 
+/* Queue one handshake message of ours and add it to the transcript. */
+static int
+send_message(smol_t13 *x, const unsigned char *msg, size_t len)
+{
+	br_sha256_update(&x->th, msg, len);
+	return send_record(x, REC_HANDSHAKE, msg, len);
+}
+
+/* Our Certificate, empty or not, and the proof that it is ours. */
+static int
+send_identity(SmolTLS *t)
+{
+	static const char label[] = "TLS 1.3, client CertificateVerify";
+	smol_t13 *x;
+	unsigned char msg[13 + STLS_CERT_MAX + 2], th[32], pad[64];
+	br_sha256_context sc;
+	size_t n;
+
+	x = t->t13;
+	n = 0;
+	t->id_state = STLS_ID_WITHHELD;
+	if (x->cert_p256 && smol_ident_ok(t)) {
+		n = t->id->cert_len;
+		t->id_state = STLS_ID_SHOWN;
+	}
+	memset(msg, 0, 13);
+	msg[0] = 11;
+	if (n == 0) {
+		msg[3] = 4;
+		return send_message(x, msg, 8);
+	}
+	put16(msg + 2, (unsigned)n + 9);        /* message */
+	put16(msg + 6, (unsigned)n + 5);        /* list */
+	put16(msg + 9, (unsigned)n);            /* certificate */
+	memcpy(msg + 11, t->id->cert, n);
+	put16(msg + 11 + n, 0);                 /* its extensions */
+	if (!send_message(x, msg, n + 13)) {
+		return 0;
+	}
+
+	transcript(x, th);
+	memset(pad, 0x20, sizeof pad);
+	br_sha256_init(&sc);
+	br_sha256_update(&sc, pad, sizeof pad);
+	br_sha256_update(&sc, label, sizeof label);     /* with its NUL */
+	br_sha256_update(&sc, th, sizeof th);
+	br_sha256_out(&sc, th);
+	n = smol_ident_sign(t->id->key, &br_sha256_vtable, th, msg + 8);
+	if (n == 0) {
+		return 0;
+	}
+	msg[0] = 15;
+	msg[1] = 0;
+	put16(msg + 2, (unsigned)n + 4);
+	put16(msg + 4, SCHEME_ECDSA_P256);
+	put16(msg + 6, (unsigned)n);
+	return send_message(x, msg, n + 8);
+}
+
 static int
 on_finished(SmolTLS *t, const unsigned char *msg, size_t len)
 {
 	smol_t13 *x;
 	unsigned char h[32], mac[32], zero[32], master[32];
-	unsigned char out[8 + 36];
-	size_t n;
+	unsigned char out[36];
 
 	x = t->t13;
 	transcript(x, h);
@@ -855,23 +958,22 @@ on_finished(SmolTLS *t, const unsigned char *msg, size_t len)
 	smol_wipe(master, sizeof master);
 	smol_wipe(x->secret, sizeof x->secret);
 
-	/* Our flight: an empty Certificate if one was asked for, Finished */
-	n = 0;
+	/* Our flight: Certificate if one was asked for, Finished */
+	if (!send_ccs(x)) {
+		return fail(t, STLS_ERR_INTERNAL, -1);
+	}
 	if (x->cert_req) {
-		static const unsigned char empty[8] = { 11, 0, 0, 4, 0, 0, 0, 0 };
-
-		memcpy(out, empty, 8);
-		br_sha256_update(&x->th, out, 8);
-		n = 8;
+		if (!send_identity(t)) {
+			return fail(t, STLS_ERR_INTERNAL, AL_INTERNAL);
+		}
 		transcript(x, h);
 	}
-	out[n] = 20;
-	out[n + 1] = 0;
-	out[n + 2] = 0;
-	out[n + 3] = 32;
-	finished_mac(x->wr.secret, h, out + n + 4);
-	n += 36;
-	if (!send_ccs(x) || !send_record(x, REC_HANDSHAKE, out, n)) {
+	out[0] = 20;
+	out[1] = 0;
+	out[2] = 0;
+	out[3] = 32;
+	finished_mac(x->wr.secret, h, out + 4);
+	if (!send_record(x, REC_HANDSHAKE, out, sizeof out)) {
 		return fail(t, STLS_ERR_INTERNAL, -1);
 	}
 	set_keys(x, &x->wr, x->ap_secret[0]);
@@ -920,16 +1022,8 @@ on_message(SmolTLS *t, const unsigned char *msg, size_t len, int last)
 		break;
 	case HS_CERT_OR_REQ:
 		if (type == 13) {
-			/* Context must be empty; the rest is ignored because
-			 * we have no certificate to choose. */
-			if (len < 7 || msg[4] != 0
-				|| br_dec16be(msg + 5) != len - 7)
-			{
-				return BAD_DECODE(t);
-			}
-			x->cert_req = 1;
+			r = on_certificate_request(t, msg, len);
 			x->hs = HS_CERT;
-			r = 1;
 			break;
 		}
 		/* fall through */

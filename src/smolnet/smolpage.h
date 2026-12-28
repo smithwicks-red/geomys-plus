@@ -26,6 +26,7 @@
 #define SMOL_ASK_WEB       3    /* redirect we can't follow: f->meta */
 #define SMOL_ASK_SAVE      4    /* body is a file: f->kind */
 #define SMOL_ASK_CERT      5    /* the certificate changed */
+#define SMOL_ASK_IDENT     6    /* wants to know who you are: f->status */
 
 #define SMOL_MAX_REDIRECTS 5
 
@@ -36,6 +37,7 @@ typedef struct SmolFetch {
 	short       phase;
 	short       ask;
 	short       kind;           /* SMOL_BODY_* */
+	short       status;         /* of the reply */
 	short       prev_page;      /* page_type to go back to */
 	short       redirects;
 	Boolean     committed;      /* the old page is gone */
@@ -61,6 +63,8 @@ typedef struct SmolFetch {
 	Boolean     cert_new;
 	Boolean     cert_unsaved;
 	Boolean     cert_unsure;    /* asking because our list is damaged */
+	Boolean     id_retry;       /* connected again to show who we are */
+	char        id_name[32];    /* identity for this address, or "" */
 	short       plain_len, plain_off;
 	char        plain[1024];
 #endif

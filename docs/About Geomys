@@ -53,6 +53,14 @@ More places are in the Directory menu.
   renew certificates, so this is often harmless. If in
   doubt, choose Cancel.
 
+  Identities: some capsules ask who you are. Show them
+  an identity, a key with a name on it. No password is
+  needed. You choose where it is shown. To make, stop
+  using or delete one, choose Identities from the
+  Options menu. Keep a copy of the file "Geomys+
+  Identities" in your Preferences folder: a lost key
+  can't be replaced.
+
   How private is it? A classic Mac has no good source
   of random numbers. Geomys+ gathers some from the
   mouse, the keyboard and the clock, which is modest.
@@ -62,7 +70,7 @@ More places are in the Directory menu.
   sensitive you see bullets, and what you typed is
   kept out of the address bar and history.
 
-  Not supported yet: client certificates, and wrapping
+  Not supported yet: wrapping
   a page again when you resize the window (choose
   Refresh).
 
