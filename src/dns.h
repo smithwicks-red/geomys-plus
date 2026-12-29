@@ -14,6 +14,10 @@
 #define DNS_ERR_TIMEOUT  -3   /* DNS server didn't respond */
 #define DNS_ERR_NETWORK  -4   /* network/UDP error */
 #define DNS_ERR_SERVFAIL -5   /* DNS server error */
+#define DNS_ERR_CANCELLED -6  /* the user pressed Cmd-. */
+
+/* Called while waiting, about 60 times a second. May draw. */
+extern void (*dns_idle_proc)(void);
 
 /*
  * Resolve a hostname to an IP address.
@@ -24,5 +28,8 @@
  */
 short dns_resolve(const char *hostname, ip_addr *ip, ip_addr dns_server,
     unsigned long *ttl);
+
+/* Give the driver back what it holds; for the way out */
+void dns_quit(void);
 
 #endif /* DNS_H */

@@ -68,6 +68,7 @@
 #include "smolnet/tofu.h"
 #include "smolnet/identui.h"
 #include "trace.h"
+#include "dns.h"
 #include "smolnet/ident.h"
 #endif
 
@@ -414,6 +415,10 @@ init_apple_events(void)
 	}
 }
 
+#ifdef GEOMYS_SMOLNET
+static void dns_idle_tick(void);
+#endif
+
 int
 main(void)
 {
@@ -489,6 +494,10 @@ main(void)
 	dns_cache_init();
 	InitCursor();
 
+#ifdef GEOMYS_SMOLNET
+	dns_idle_proc = dns_idle_tick;
+#endif
+
 	/* Navigate to home page (or show blank if empty) */
 	if (g_prefs.home_url[0])
 		do_navigate_url(g_prefs.home_url);
@@ -503,6 +512,15 @@ main(void)
 	main_event_loop();
 	return 0;
 }
+
+#ifdef GEOMYS_SMOLNET
+/* The loading picture goes on while an address is looked up */
+static void
+dns_idle_tick(void)
+{
+	loadanim_tick(g_window);
+}
+#endif
 
 static void
 init_toolbox(void)

@@ -20,6 +20,7 @@
 #include <string.h>
 #include <OSUtils.h>
 #include "tcp.h"
+#include "dns.h"
 
 /* Retro68 compatibility: PBControl/PBOpen -> Sync/Async variants */
 #define PBControl(pb, async) ((async) ? PBControlAsync(pb) : PBControlSync(pb))
@@ -31,6 +32,25 @@ static short _TCPAtexitInstalled = 0;
 static StreamPtr _TCPStreams[10] = { 0 };
 
 void _TCPAtexit(void);
+
+/*
+ * The driver outlives the application. If its streams are not released
+ * it goes on writing to their buffers, and its timer crashes the Mac
+ * later. So release them however the application ends: normally, by a
+ * crash that ends in ExitToShell, or by Force Quit, which calls it, too.
+ */
+#define TRAP_EXIT_TO_SHELL  0xA9F4
+
+static ProcPtr old_exit;
+
+static pascal void
+exit_to_shell(void)
+{
+	SetToolTrapAddress(old_exit, TRAP_EXIT_TO_SHELL);
+	dns_quit();
+	_TCPAtexit();
+	ExitToShell();
+}
 
 OSErr
 _TCPInit(void)
@@ -52,6 +72,9 @@ _TCPInit(void)
 	
 	if (!_TCPAtexitInstalled) {
 		atexit(_TCPAtexit);
+		old_exit = GetToolTrapAddress(TRAP_EXIT_TO_SHELL);
+		SetToolTrapAddress((ProcPtr)exit_to_shell,
+		    TRAP_EXIT_TO_SHELL);
 		_TCPAtexitInstalled = 1;
 	}
 	

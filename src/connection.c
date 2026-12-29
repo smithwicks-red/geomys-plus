@@ -285,6 +285,12 @@ conn_resolve_host(Connection *conn, WindowPtr status_win)
 					dns_cache_store(conn->host,
 					    ip, ttl);
 					break;
+				case DNS_ERR_CANCELLED:
+					InitCursor();
+					conn->state = CONN_STATE_ERROR;
+					conn_status_update(status_win,
+					    "Cancelled");
+					return false;
 				case DNS_ERR_NXDOMAIN: {
 					char msg[180];
 					snprintf(msg, sizeof(msg),
@@ -300,8 +306,9 @@ conn_resolve_host(Connection *conn, WindowPtr status_win)
 					snprintf(msg, sizeof(msg),
 					    "DNS lookup for "
 					    "\xD4%.50s\xD5 timed out. "
-					    "Verify your network "
-					    "connection.",
+					    "Check the network, or try "
+					    "your router's address in "
+					    "Options > DNS Server.",
 					    conn->host);
 					return conn_fail(conn, msg);
 				}

@@ -15,6 +15,7 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 - Two themes, Claude and Smithwicks, each with a loading picture of its own that turns up now and then.
 - A few places to start in the Directory menu.
 - Identities (client certificates) for Gemini: sign in to capsules without a password. Make one when a capsule asks, choose where it is shown, and manage them in Options > Identities.
+- Looking up an address can no longer freeze the Mac: every wait has a limit, Cmd-. ends it, and if 1.1.1.1 doesn't answer, the network's router and 9.9.9.9 are asked. Quitting by force no longer leaves the network driver with memory that is gone.
 - A home page, built in and there without a network: a welcome to the smolnet, what each protocol is, links to begin with, and the credits (`geomys://home`, also Directory > Geomys+ Home).
 - A new icon: the original's compact Mac in six colors, with a plus on its screen.
 - A brushed-metal About panel in color, with links and a Credits window. Black and white Macs get a plain one with the same credits.
