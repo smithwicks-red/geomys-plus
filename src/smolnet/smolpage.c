@@ -23,6 +23,7 @@
 #include "entropy.h"
 #include "tofu.h"
 #include "ident.h"
+#include "../trace.h"
 #endif
 #ifdef GEOMYS_TALKIP
 #include "talkip.h"
@@ -601,9 +602,12 @@ begin_tls(SmolFetch *f)
 {
 	static unsigned char seed[ENTROPY_SEED_LEN];
 
+	TRACE("tls: seed");
 	entropy_seed(seed);
+	TRACE("tls: keys");
 	f->tls = stls_new(f->url.host, seed, sizeof(seed), f->tls_flags,
 	    on_yield, f);
+	TRACE2("tls: ready", f->tls != 0L, 0);
 	memset(seed, 0, sizeof(seed));
 	return f->tls && set_identity(f);
 }
@@ -802,11 +806,13 @@ load_local(GopherState *gs, SmolFetch *f)
 		smol_fail(gs, "Not enough memory", 0L);
 		return true;
 	}
+	TRACE2("home: size", GetHandleSize(h), 0);
 	HNoPurge(h);
 	HLock(h);
 	smol_doc_feed(&f->doc, *h, GetHandleSize(h));
 	HUnlock(h);
 	HPurge(h);
+	TRACE2("home: rows", gs->item_count, 0);
 	return finish(gs, f, false);
 }
 
@@ -855,6 +861,7 @@ smol_idle(GopherState *gs)
 		}
 #ifdef GEOMYS_GEMINI
 		if (f->tls) {
+			TRACE("tls: connected, handshake");
 			f->phase = PH_SECURE;
 			say(f, "Securing the connection\311", 0L);
 			return false;

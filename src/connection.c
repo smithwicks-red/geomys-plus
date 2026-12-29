@@ -3,6 +3,7 @@
  * Adapted from Flynn's connection.c
  */
 
+#include "trace.h"
 #include <Quickdraw.h>
 #include <Dialogs.h>
 #include <TextEdit.h>
@@ -356,6 +357,7 @@ conn_start_open(Connection *conn, const char **err_msg)
 		return 0;
 	}
 
+	TRACE("tcp: create");
 	err = _TCPCreate(&conn->pb, &conn->stream, conn->rcv_buf,
 	    TCP_RCV_BUFSIZ, 0L, 0L, 0L, false);
 	if (err != noErr) {
@@ -375,6 +377,7 @@ conn_start_open(Connection *conn, const char **err_msg)
 	conn->state = CONN_STATE_CONNECTING;
 	conn->local_port = 0;
 
+	TRACE2("tcp: open", err, 0);
 	err = _TCPActiveOpen(&conn->pb, conn->stream,
 	    conn->remote_ip, conn->remote_port,
 	    &conn->local_ip, &conn->local_port,
@@ -394,6 +397,7 @@ conn_start_open(Connection *conn, const char **err_msg)
 		return 0;
 	}
 
+	TRACE2("tcp: opening", err, 0);
 	/* Async open started — poll from idle loop */
 	conn->state = CONN_STATE_OPENING;
 	conn->connect_start_tick = TickCount();

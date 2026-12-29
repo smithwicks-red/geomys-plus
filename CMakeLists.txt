@@ -23,6 +23,7 @@ option(GEOMYS_DRAG         "Enable Drag Manager support (System 7.5+)" OFF)
 option(GEOMYS_APPLESCRIPT  "Enable AppleScript support"         OFF)
 option(GEOMYS_SMOLNET      "Enable Finger, Spartan and Nex, and loading animations" ON)
 option(GEOMYS_GEMINI       "Enable Gemini (TLS; needs GEOMYS_SMOLNET)" ON)
+option(GEOMYS_TRACE        "Log each step to the Desktop"        OFF)
 option(GEOMYS_DEBUG        "Enable QA debug keyboard shortcuts"  OFF)
 
 # Maximum simultaneous windows (1 = single-window, zero overhead)
@@ -54,6 +55,7 @@ set(GEOMYS_SOURCES
     src/connection.c
     src/tcp.c
     src/dns.c
+    src/trace.c
     src/gopher.c
     src/gopher_types.c
     src/gopher_icons.c
@@ -185,6 +187,7 @@ target_compile_definitions(Geomys PRIVATE
     $<$<BOOL:${GEOMYS_APPLESCRIPT}>:GEOMYS_APPLESCRIPT>
     $<$<BOOL:${GEOMYS_SMOLNET}>:GEOMYS_SMOLNET>
     $<$<BOOL:${GEOMYS_GEMINI}>:GEOMYS_GEMINI>
+    $<$<BOOL:${GEOMYS_TRACE}>:GEOMYS_TRACE>
     $<$<BOOL:${GEOMYS_DEBUG}>:GEOMYS_DEBUG>
     GEOMYS_MAX_WINDOWS=${GEOMYS_MAX_WINDOWS}
     CACHE_MAX=${CACHE_MAX}

@@ -39,6 +39,7 @@ GEOMYS_APPLESCRIPT=OFF
 GEOMYS_SMOLNET=ON
 GEOMYS_GEMINI=ON
 GEOMYS_DEBUG=OFF
+GEOMYS_TRACE=OFF
 GEOMYS_TALKIP=OFF
 TALKIP_DIR=""          # talkip source; empty = CMake default (../talkip)
 GEOMYS_MAX_WINDOWS=3
@@ -147,6 +148,7 @@ while [[ $# -gt 0 ]]; do
         --no-gemini)     GEOMYS_GEMINI=OFF;           shift ;;
         --talkip)        GEOMYS_TALKIP=ON;            shift ;;  # TCP/IP over LocalTalk (talkip), no MacTCP
         --talkip-dir)    TALKIP_DIR="$2";             shift 2 ;;
+        --trace)         GEOMYS_TRACE=ON;             shift ;;
         --debug)         GEOMYS_DEBUG=ON;             shift ;;
         --no-debug)      GEOMYS_DEBUG=OFF;            shift ;;
         --max-windows)   GEOMYS_MAX_WINDOWS="$2";    shift 2 ;;
@@ -328,6 +330,7 @@ cmake "$SCRIPT_DIR" -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" -DCMAKE_BUILD_TYPE=MinSi
     -DGEOMYS_SMOLNET="$GEOMYS_SMOLNET" \
     -DGEOMYS_GEMINI="$GEOMYS_GEMINI" \
     -DGEOMYS_DEBUG="$GEOMYS_DEBUG" \
+    -DGEOMYS_TRACE="$GEOMYS_TRACE" \
     -DGEOMYS_MAX_WINDOWS="$GEOMYS_MAX_WINDOWS" \
     -DGEOMYS_TALKIP="$GEOMYS_TALKIP" \
     "${CMAKE_EXTRA[@]}"

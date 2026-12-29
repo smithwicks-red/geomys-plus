@@ -67,6 +67,7 @@
 #include "smolnet/entropy.h"
 #include "smolnet/tofu.h"
 #include "smolnet/identui.h"
+#include "trace.h"
 #include "smolnet/ident.h"
 #endif
 
@@ -207,7 +208,9 @@ start_load(const char *host, unsigned short port, char type,
 	else
 		loadanim_start(g_window,
 		    loadanim_pick(kind, special, TickCount()));
+	TRACE2("load: type, port", type, port);
 	ok = gopher_navigate(&g_gopher, host, port, type, selector);
+	TRACE2("load started", ok, 0);
 	if (!ok)
 		loadanim_stop(g_window);
 	else if (g_gopher.smol)
@@ -415,15 +418,19 @@ int
 main(void)
 {
 	init_toolbox();
+	TRACE_BEGIN();
 	init_apple_events();
+	TRACE("apple events");
 #ifdef GEOMYS_DRAG
 	drag_init();
 #endif
 
 	/* Load preferences before menus so checkmarks are correct */
 	prefs_load(&g_prefs);
+	TRACE2("prefs: version, theme", g_prefs.version, g_prefs.theme_id);
 #ifdef GEOMYS_GEMINI
 	entropy_init();
+	TRACE("entropy");
 #endif
 
 #ifdef GEOMYS_COLOR
@@ -432,8 +439,10 @@ main(void)
 #ifdef GEOMYS_THEMES
 	theme_init(g_prefs.theme_id);
 #endif
+	TRACE("color, theme");
 
 	init_menus();
+	TRACE("menus");
 
 	/* Create first session with window, chrome, and content */
 	{
@@ -443,10 +452,13 @@ main(void)
 			ExitToShell();
 		}
 		create_session_window(s);
+		TRACE("window");
 #if GEOMYS_MAX_WINDOWS > 1
 		active_session = s;
 #endif
 		init_session(s);
+		TRACE2("session, screen", qd.screenBits.bounds.right,
+		    qd.screenBits.bounds.bottom);
 	}
 
 	update_menus();
@@ -455,6 +467,7 @@ main(void)
 	/* Initialize favorites menu */
 	favorites_init_menu(&g_prefs);
 #endif
+	TRACE("favorites");
 
 #ifdef GEOMYS_CACHE
 	cache_init();
@@ -470,7 +483,9 @@ main(void)
 		browser_draw_status(g_window);
 		SetPort(save);
 	}
+	TRACE("status drawn; opening .IPP");
 	conn_init_tcp();
+	TRACE(".IPP done");
 	dns_cache_init();
 	InitCursor();
 
@@ -483,6 +498,7 @@ main(void)
 	/* Save initial state so first window's session has correct
 	 * status/URL — matches do_new_window() pattern */
 	session_save_state(active_session);
+	TRACE("entering event loop");
 
 	main_event_loop();
 	return 0;
@@ -594,9 +610,12 @@ init_session(BrowserSession *s)
 	GetPort(&save);
 	SetPort(s->window);
 	browser_init(s->window);
+	TRACE("  chrome");
 	content_init(s->window);
+	TRACE("  content");
 #ifdef GEOMYS_OFFSCREEN
 	offscreen_init(s->window);
+	TRACE("  offscreen");
 #endif
 	SetPort(save);
 
@@ -1244,6 +1263,7 @@ handle_page_loaded(void)
 		loadanim_stop(g_window);
 #endif
 
+	TRACE("page loaded");
 #ifdef GEOMYS_DOWNLOAD
 	if (g_gopher.page_type == PAGE_DOWNLOAD) {
 #ifdef GEOMYS_SMOLNET
@@ -1407,12 +1427,16 @@ handle_page_loaded(void)
 	 * draw to skip rows if a hover event set a dirty flag
 	 * between intermediate draws. */
 	content_mark_all_dirty();
+	TRACE("  drawing content");
 #ifdef GEOMYS_SMOLNET
 	if (!loadanim_holding(g_window))
 #endif
 		content_draw(g_window);
+	TRACE("  drawing scroll bar");
 	content_update_scroll(g_window);
+	TRACE("  drawing chrome");
 	browser_draw(g_window);
+	TRACE("  drawn");
 	SetPort(save);
 
 	/* Persist final state so session switch restores
@@ -1750,7 +1774,29 @@ main_event_loop(void)
 #endif
 		}
 
+#ifdef GEOMYS_TRACE
+		{
+			/* Calm loop: a line every 5 seconds. Otherwise each
+			 * event gets one before it is handled. */
+			static unsigned long next;
+			static short early;
+
+			if (early < 6 || TickCount() >= next)
+				TRACE("wait");
+			WaitNextEvent(everyEvent, &event, wait_ticks, 0L);
+			if (early < 6 || TickCount() >= next ||
+			    event.what != nullEvent) {
+				TRACE2("event, busy", event.what,
+				    active_session ?
+				    active_session->gopher.receiving : -1);
+				next = TickCount() + 300;
+				if (early < 6)
+					early++;
+			}
+		}
+#else
 		WaitNextEvent(everyEvent, &event, wait_ticks, 0L);
+#endif
 #ifdef GEOMYS_GEMINI
 		entropy_event(&event);
 #endif

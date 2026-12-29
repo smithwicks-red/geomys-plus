@@ -16,6 +16,7 @@
 #include "MacTCP.h"
 #include "tcp.h"
 #include "dns.h"
+#include "trace.h"
 
 #define DNS_BUF_SIZE     512   /* max DNS query message */
 #define DNS_TCP_MSG_MAX 1024   /* max DNS-over-TCP response we assemble */
@@ -323,6 +324,7 @@ dns_resolve_tcp(const char *hostname, ip_addr *ip, ip_addr dns_server,
 	/* Connect to DNS server port 53 (async — yields while opening) */
 	local_ip = 0;
 	local_port = 0;
+	TRACE("dns: trying TCP");
 	err = _TCPActiveOpen(&pb, stream, dns_server, DNS_PORT,
 	    &local_ip, &local_port, 0L, 0L, DNS_ASYNC_ARG);
 	err = dns_finish(err, &pb.ioResult);
@@ -464,6 +466,7 @@ dns_resolve(const char *hostname, ip_addr *ip, ip_addr dns_server,
 	if (!udp_buf)
 		return DNS_ERR_NETWORK;
 
+	TRACE("dns: create");
 	/* Create UDP stream */
 	stream = 0;
 	err = _UDPCreate(&pb, &stream, udp_buf, DNS_UDP_BUF,
@@ -481,6 +484,7 @@ dns_resolve(const char *hostname, ip_addr *ip, ip_addr dns_server,
 		wds[0].ptr = (Ptr)query;
 		wds[0].length = query_len;
 
+		TRACE2("dns: send, try", err, retry);
 		err = _UDPSend(&pb, stream, wds, dns_server,
 		    DNS_PORT, 0L, 0L, false);
 		if (err != noErr) {
@@ -493,8 +497,10 @@ dns_resolve(const char *hostname, ip_addr *ip, ip_addr dns_server,
 		 * wait yields to the Process Manager instead of freezing
 		 * the UI; the driver's own commandTimeout completes the pb,
 		 * so it is never released while still pending. */
+		TRACE2("dns: receive", err, 0);
 		err = _UDPRcv(&pb, stream, DNS_TIMEOUT, 0L, 0L, DNS_ASYNC_ARG);
 		err = dns_finish(err, &pb.ioResult);
+		TRACE2("dns: received", err, 0);
 		if (err == commandTimeout) {
 			continue;  /* retry on timeout */
 		}
@@ -524,6 +530,7 @@ dns_resolve(const char *hostname, ip_addr *ip, ip_addr dns_server,
 
 	_UDPRelease(&pb, stream, 0L, 0L, false);
 	DisposePtr(udp_buf);
+	TRACE2("dns: result", result, 0);
 
 	/* If UDP failed with timeout, try TCP as fallback.
 	 * Some NAT implementations (e.g., Snow emulator) don't
