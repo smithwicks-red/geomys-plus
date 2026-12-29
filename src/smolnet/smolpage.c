@@ -12,6 +12,7 @@
 #include <string.h>
 #include <stdio.h>
 
+#include "../trace.h"
 #include "smolpage.h"
 #include "connection.h"
 #include "main.h"
@@ -23,7 +24,6 @@
 #include "entropy.h"
 #include "tofu.h"
 #include "ident.h"
-#include "../trace.h"
 #endif
 #ifdef GEOMYS_TALKIP
 #include "talkip.h"

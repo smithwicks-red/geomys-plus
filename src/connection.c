@@ -304,11 +304,10 @@ conn_resolve_host(Connection *conn, WindowPtr status_win)
 				case DNS_ERR_TIMEOUT: {
 					char msg[180];
 					snprintf(msg, sizeof(msg),
-					    "DNS lookup for "
-					    "\xD4%.50s\xD5 timed out. "
-					    "Check the network, or try "
-					    "your router's address in "
-					    "Options > DNS Server.",
+					    "No answer for \xD4%.40s\xD5. "
+					    "Check the network, or set "
+					    "another DNS server in the "
+					    "Options menu.",
 					    conn->host);
 					return conn_fail(conn, msg);
 				}
