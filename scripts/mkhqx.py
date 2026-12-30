@@ -65,7 +65,8 @@ def encode(name, ftype, creator, flags, data, rsrc):
 
 
 def decode(hqx):
-    start = hqx.index(b":", len(BANNER)) + 1
+    # Text may stand in front of the banner: the license notices do
+    start = hqx.index(b":", hqx.index(BANNER) + len(BANNER)) + 1
     raw = hqx[start:hqx.rindex(b":")].replace(b"\r", b"")
     vals = [CHARS.index(c) for c in raw]
     out = bytearray()

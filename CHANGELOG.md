@@ -4,11 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased] - Geomys+ 1.4.0
 
-First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
+First version of Geomys+, a fork of Geomys 1.3.6 by Micheal Waltz.
 
 ### Added
 
-- Gemini, with TLS 1.3 and 1.2 built in. Pages show headings in bold, lists, quotes and preformatted text, wrapped to the window. Redirects are followed (up to 5; you are asked before one leaves Gemini), and pages can ask for text, hidden when it is sensitive. Certificates are remembered on first use, and a changed one is reported before anything is sent. If the list of known sites is damaged or can't be read, Geomys+ asks instead of trusting. Client certificates are not supported yet.
+- Gemini, with TLS 1.3 and 1.2 built in. Pages show headings in bold, lists, quotes and preformatted text, wrapped to the window. Redirects are followed (up to 5; you are asked before one leaves Gemini), and pages can ask for text, hidden when it is sensitive. Certificates are remembered on first use, and a changed one is reported before anything is sent. If the list of known sites is damaged or can't be read, Geomys+ asks instead of trusting.
 - Finger (`finger://host/user`, `finger://user@host` or just `user@host`), Spartan with prompt links, and Nex.
 - Links to any of these open in Geomys+ from every page, including `URL:` items in Gopher menus. The address bar, favorites, home page, history and page cache accept them all.
 - Small ASCII animations while a page loads, one per protocol. Each plays through once before the page shows, 2 to 4 seconds; a click or a key skips it.
@@ -17,6 +17,7 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 - Identities (client certificates) for Gemini: sign in to capsules without a password. Make one when a capsule asks, choose where it is shown, and manage them in Options > Identities.
 - Looking up an address can no longer freeze the Mac: every wait has a limit, Cmd-. ends it, and if 1.1.1.1 doesn't answer, the network's router and 9.9.9.9 are asked. Quitting by force no longer leaves the network driver with memory that is gone.
 - A home page, built in and there without a network: a welcome to the smolnet, what each protocol is, links to begin with, and the credits (`geomys://home`, also Directory > Geomys+ Home).
+- The complete license notices of everything Geomys+ is built from, in `THIRD-PARTY-NOTICES` and at the top of the BinHex file. Taken over from Geomys 1.3.6 and extended with BearSSL, macTLS and Certainly.
 - A new icon: the original's compact Mac in six colors, with a plus on its screen.
 - A brushed-metal About panel in color, with links and a Credits window. Black and white Macs get a plain one with the same credits.
 - Build options `GEOMYS_SMOLNET` and `GEOMYS_GEMINI` (`--smolnet`, `--gemini`).
@@ -37,6 +38,18 @@ First version of Geomys+, a fork of Geomys 1.3.5 by Micheal Waltz.
 - Going back after more than ten pages could show the wrong page: when the history was full, the page cache lost track of it. Storing a page again also leaked the old copy.
 - Opening another page during a download left the partial file on disk.
 - The build works with current Retro68 interfaces, which declare MacTCP themselves.
+
+## [1.3.6] - 2026-12-29
+
+License notices only; Geomys works the same as in 1.3.5. Version 1.3.5 never got its downloads, so if you come from 1.3.4, the changes listed under 1.3.5 are new to you too.
+
+### Fixed
+
+- The complete copyright and license notices are back in `src/sysutil.c` and `src/sysutil.h`, which contain code from wallops by joshua stein. They were left out by mistake.
+- A new file, `THIRD-PARTY-NOTICES`, holds the notices for all code from other projects. It comes with every download: as "Third-Party Notices" on the disk image and in the StuffIt archive, and as plain text at the top of the BinHex file. The About window and the About text point to it.
+- The website said "MIT licensed". The license is ISC.
+- The download links in the README work again; they pointed at 1.3.5.
+- `scripts/release.sh` checks every download for the notices and stops if one is missing.
 
 ## [1.3.5] - 2026-11-04
 

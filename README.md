@@ -211,14 +211,16 @@ Host tests for the new protocols need only a C compiler, Python 3 and OpenSSL. T
 - **[Claude Code](https://claude.ai/code)** by [Anthropic](https://www.anthropic.com/)
 - **[Retro68](https://github.com/autc04/Retro68)** by Wolfgang Thaller
 - **[Snow](https://snowemu.com/)** emulator
-- **[wallops](https://jcs.org/wallops)** by joshua stein - MacTCP wrapper (`tcp.c`/`tcp.h`), DNS resolution (`dns.c`/`dns.h`), and utility functions. ISC license.
-- **[subtext](https://jcs.org/subtext)** by joshua stein - Additional utility and networking code. ISC license.
+- **[wallops](https://jcs.org/wallops)** by joshua stein - MacTCP wrapper (`tcp.c`/`tcp.h`), utility functions (`sysutil.c`/`sysutil.h`) and `MacTCP.h`. ISC license.
+- **[subtext](https://jcs.org/subtext)** by joshua stein - Shares the same MacTCP wrapper. ISC license.
 - **[Flynn](https://github.com/ecliptik/flynn)** - Sibling Telnet client project and architectural reference. ISC license.
 - **University of Illinois Board of Trustees** - TCP networking code (`tcp.c`, 1990-1992)
 
 ## License
 
 ISC License. See [LICENSE](LICENSE) for full details.
+
+Geomys contains code from other projects. Their copyright and license notices are in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES), also at the top of every `.hqx`.
 
 ---
 

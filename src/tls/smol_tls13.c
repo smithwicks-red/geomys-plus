@@ -1,7 +1,10 @@
 /*
  * smol_tls13.c - TLS 1.3 client engine (RFC 8446) for Geomys+
  *
- * MIT. The outline and the key schedule follow macTLS / Certainly (see
+ * Copyright (c) 2026 Patrick Britton (macTLS)
+ * Copyright (c) 2026 Matt Baker (Certainly)
+ *
+ * MIT, full text in THIRD-PARTY-NOTICES. The outline and the key schedule follow macTLS / Certainly (see
  * README.md); the state machine is new: no transport, one record buffer,
  * decryption in place, no resumption and no early data.
  *

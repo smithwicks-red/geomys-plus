@@ -523,7 +523,8 @@ Geomys was created by Micheal Waltz with assistance
 from Claude Code, an AI by Anthropic.
 
 Geomys+ adds its protocols to it. Gemini uses BearSSL
-by Thomas Pornin and code from macTLS, both under the
+by Thomas Pornin and code from macTLS by Patrick
+Britton and Certainly by Matt Baker, all under the
 MIT license.
 
 Geomys is cross-compiled on Linux using Retro68, the
@@ -534,13 +535,22 @@ This project incorporates code from two open-source
 classic Macintosh applications by joshua stein:
 
   wallops - IRC client for classic Macintosh
-  MacTCP wrapper, DNS resolution, and utility
-  functions are used directly from this project.
+  The MacTCP wrapper and utility functions come
+  from this project.
 
   subtext - BBS server for classic Macintosh
-  Additional networking and utility code.
+  Shares the same MacTCP wrapper.
 
 Both projects are released under the ISC license.
+Copyright (c) 2020-2026 joshua stein.
+
+The MacTCP wrapper also contains code that is
+copyright (c) 1990-1992 by the University of
+Illinois Board of Trustees.
+
+The complete copyright and license notices are in
+plain text at the top of the BinHex (.hqx) file that
+Geomys+ comes in.
 
 Geomys is a sibling project to Flynn, a Telnet and
 Finger client for classic Macintosh. Both share
